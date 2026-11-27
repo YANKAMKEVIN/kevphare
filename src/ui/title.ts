@@ -1,11 +1,12 @@
 import { lighthouseSvg } from '../art/portraits';
+import { artUrl, paintedImg } from '../art/images';
 import { h } from './dom';
 
 export function titleScreen(hasProgress: boolean, onPlay: () => void, onSettings: () => void): HTMLElement {
   return h(
     'section',
     { class: 'screen title', 'data-screen': 'title' },
-    h('div', { class: 'title-sky', 'aria-hidden': 'true' }),
+    h('div', { class: 'title-sky', 'aria-hidden': 'true' }, paintedImg(artUrl('titre'), 'title-paint')),
     h('div', { class: 'title-art', html: lighthouseSvg(true) }),
     h('h1', { class: 'logo' }, h('span', {}, 'Kev'), 'phare'),
     h('p', { class: 'tagline' }, 'Rallume le phare de l’île aux Lueurs'),
@@ -19,7 +20,7 @@ export function endingScreen(onBack: () => void): HTMLElement {
   return h(
     'section',
     { class: 'screen ending', 'data-screen': 'ending' },
-    h('div', { class: 'title-sky', 'aria-hidden': 'true' }),
+    h('div', { class: 'title-sky', 'aria-hidden': 'true' }, paintedImg(artUrl('phare_neuf'), 'title-paint')),
     h('div', { class: 'title-art', html: lighthouseSvg(true) }),
     h('h1', { class: 'logo small' }, 'Fin'),
     h('p', { class: 'tagline' }, 'Le phare des Lueurs veille de nouveau sur la mer. Merci d’avoir joué !'),

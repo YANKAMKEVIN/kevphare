@@ -54,3 +54,18 @@ test('la mise en page tient sur un petit téléphone, sans défilement horizonta
   const scrollW = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(scrollW).toBeLessThanOrEqual(360);
 });
+
+test('toutes les illustrations peintes se chargent', async ({ page }) => {
+  const bad: string[] = [];
+  page.on('response', (r) => {
+    if (r.url().includes('/art/') && r.status() >= 400) bad.push(r.url());
+  });
+  await newGame(page);
+  const loaded = await page.evaluate(async () => {
+    const names = ['titre', ...['quai', 'maison', 'village', 'phare'].flatMap((p) => [`${p}_ruine`, `${p}_neuf`]), ...['maelle', 'yvon', 'rosa', 'tidou', 'basile', 'iris'].map((c) => `portrait_${c}`)];
+    const ok = await Promise.all(names.map((n) => new Promise<boolean>((res) => { const i = new Image(); i.onload = () => res(i.naturalWidth > 100); i.onerror = () => res(false); i.src = `./art/${n}.jpg`; })));
+    return ok.filter(Boolean).length;
+  });
+  expect(loaded).toBe(15);
+  expect(bad).toEqual([]);
+});

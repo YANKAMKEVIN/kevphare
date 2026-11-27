@@ -1,8 +1,9 @@
+import { sceneLayers } from '../art/images';
 import { sceneSvg } from '../art/scenes';
 import { Sound } from '../audio/sound';
 import { hashSeed } from '../core/rng';
 import { getLevel } from '../data/levels';
-import { CHAPTERS, ENDING, type Task, TASKS } from '../data/story';
+import { CHAPTERS, ENDING, type Task, TASKS, tasksOf } from '../data/story';
 import { chapterComplete, completeTask, currentChapter, gameFinished, isLevelUnlocked, recordLevel } from '../meta/progress';
 import { freshSave, type SaveData, type Settings } from '../save/schema';
 import { type KeyValue, MemoryKV, SaveStore } from '../save/store';
@@ -193,6 +194,7 @@ export class App {
     const session = new Session(level, this.levelSeed(id), this.sound, {
       speed: this.opts.fast ? 0 : this.save.settings.reducedMotion ? 0.6 : 1,
       backdrop: sceneSvg(level.chapter, this.save.tasks),
+      backdropLayers: sceneLayers(level.chapter, tasksOf(level.chapter).filter((t) => this.save.tasks.includes(t.id)).length / tasksOf(level.chapter).length),
       onEnd: (r) => void this.levelEnded(id, r),
       onPause: () => void this.pause(id),
     });

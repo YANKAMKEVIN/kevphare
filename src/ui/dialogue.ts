@@ -1,3 +1,4 @@
+import { paintedImg, portraitUrl } from '../art/images';
 import { portraitSvg } from '../art/portraits';
 import { CHARACTERS, type Line } from '../data/story';
 import { h } from './dom';
@@ -27,6 +28,7 @@ export function playDialogue(root: HTMLElement, lines: readonly Line[], opts: { 
       const line = lines[i] as Line;
       const ch = CHARACTERS[line.who];
       portrait.innerHTML = portraitSvg(line.who, 72);
+      portrait.append(paintedImg(portraitUrl(line.who), 'portrait-img', ch.name));
       name.textContent = ch.name;
       role.textContent = ch.role;
       box.dataset.who = line.who;

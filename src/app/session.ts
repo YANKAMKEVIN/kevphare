@@ -33,13 +33,13 @@ export class Session {
     level: PlayableLevel,
     seed: number,
     private readonly sound: Sound,
-    private readonly opts: { speed: number; backdrop: string; onEnd: (r: SessionEnd) => void; onPause: () => void },
+    private readonly opts: { speed: number; backdrop: string; backdropLayers: HTMLElement[]; onEnd: (r: SessionEnd) => void; onPause: () => void },
   ) {
     this.game = new Game(level, seed);
     const canvas = h('canvas', { class: 'board', 'data-testid': 'board', 'aria-label': 'Plateau de jeu' });
     const stage = h('div', { class: 'stage' }, canvas);
     this.hud = new Hud(this.game, opts.onPause);
-    this.el = h('section', { class: 'screen play', 'data-screen': 'play' }, h('div', { class: 'play-backdrop', 'aria-hidden': 'true', html: opts.backdrop }), this.hud.el, stage);
+    this.el = h('section', { class: 'screen play', 'data-screen': 'play' }, h('div', { class: 'play-backdrop', 'aria-hidden': 'true', html: opts.backdrop }, ...opts.backdropLayers), this.hud.el, stage);
     this.view = new BoardView(canvas, this.game.board);
     this.view.speed = opts.speed;
     this.view.onSfx = (s, c) => sound.sfx(s, c);

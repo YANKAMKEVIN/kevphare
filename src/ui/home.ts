@@ -1,3 +1,4 @@
+import { sceneLayers } from '../art/images';
 import { sceneSvg } from '../art/scenes';
 import { CHAPTERS, type Task, tasksOf } from '../data/story';
 import { currentChapter, isChapterReached, nextLevel, starsAvailable, type TaskState, taskState } from '../meta/progress';
@@ -29,7 +30,10 @@ export function homeScreen(save: SaveData, viewChapter: number | null, actions: 
   const next = nextLevel(save);
   const finished = tasksOf(4).every((t) => save.tasks.includes(t.id));
 
+  const chapterTasks = tasksOf(chapter.id);
+  const progress = chapterTasks.filter((t) => save.tasks.includes(t.id)).length / chapterTasks.length;
   const scene = h('div', { class: 'scene-wrap', html: sceneSvg(chapter.id, save.tasks) });
+  scene.append(...sceneLayers(chapter.id, progress));
   const tabs = h(
     'nav',
     { class: 'chapter-tabs', 'aria-label': 'Quartiers' },
@@ -92,6 +96,12 @@ export function revealTask(root: HTMLElement, taskId: string): void {
   g.classList.add('fait', 'reveal');
   const wrap = root.querySelector('.scene-wrap');
   if (!wrap) return;
+  for (const img of wrap.querySelectorAll<HTMLElement>('.paint')) {
+    const target = { filter: img.style.filter, opacity: img.style.opacity };
+    if (img.classList.contains('paint-neuf')) img.style.opacity = '0';
+    else img.style.filter = 'saturate(.4) brightness(.7)';
+    requestAnimationFrame(() => requestAnimationFrame(() => Object.assign(img.style, target)));
+  }
   for (let i = 0; i < 18; i++) {
     const s = h('i', { class: 'spark', style: `left:${10 + Math.random() * 80}%;top:${15 + Math.random() * 70}%;animation-delay:${Math.random() * 0.5}s` });
     wrap.append(s);

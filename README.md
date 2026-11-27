@@ -2,7 +2,7 @@
 
 **Rallume le phare de l'île aux Lueurs.** Un jeu de match-3 narratif original, pensé d'abord pour le téléphone.
 
-![Les quatre quartiers restaurés](docs/quartiers.png)
+![Les quatre quartiers restaurés](docs/quartiers.jpg)
 
 Maëlle revient sur l'île de son enfance : depuis que le vieux phare s'est éteint, les bateaux ne viennent plus et le village s'est endormi. Aligne coquillages, étoiles de mer, algues, gouttes, nacres et perles pour gagner des étoiles, puis dépense-les pour restaurer l'île quartier par quartier, jusqu'à rallumer le phare.
 
@@ -15,6 +15,7 @@ Maëlle revient sur l'île de son enfance : depuis que le vieux phare s'est éte
 - **Combinaisons** : Fusée + Fusée (croix), Fusée + Bombe (3 lignes et 3 colonnes), Bombe + Bombe (5×5), Phare + objet (toute une couleur transformée), Phare + Phare (tout le plateau).
 - **Obstacles** : sable (1 ou 2 couches), caisses (1 ou 2 coups), filets.
 - **Feu d'artifice final** : chaque coup restant devient une fusée qui rapporte des points.
+- **Illustrations peintes** façon papier découpé (décors abîmés puis restaurés, portraits, écran titre), générées pour le jeu dans `art/` puis optimisées (~2 Mo au total, chargées à la demande), avec un repli entièrement dessiné par le code si une image manque.
 - Musique et sons **synthétisés en direct** (aucun fichier audio), mouvements réduits, jeu au doigt (glisser ou toucher-toucher) et à la souris.
 
 ## Qualité
@@ -39,7 +40,7 @@ Format versionné avec somme de contrôle, double emplacement (principal + secou
 
 ### Performance mobile
 
-Plateau en canvas avec pièces pré-dessinées en cache (un `drawImage` par pièce), particules en pool fixe, densité de pixels plafonnée à 2, décors en SVG léger, ~35 ko de JavaScript compressé, aucune image à télécharger.
+Plateau en canvas avec pièces pré-dessinées en cache (un `drawImage` par pièce), particules en pool fixe, densité de pixels plafonnée à 2, décors en SVG léger, ~35 ko de JavaScript compressé ; les illustrations se chargent seulement quand leur quartier s'affiche.
 
 ## Architecture
 
