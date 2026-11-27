@@ -1,0 +1,20 @@
+import { listMoves } from '../core/moves';
+import type { App } from './app';
+
+/** Accroches pour les tests de bout en bout (Playwright) : lecture d'état et coups du bot. */
+export function installDebug(app: App): void {
+  const api = {
+    screen: () => document.querySelector<HTMLElement>('#screen')?.dataset.current ?? '',
+    save: () => structuredClone(app.save),
+    level: () => (app.session ? { id: app.session.game.level.id, status: app.session.game.status, moves: app.session.game.movesLeft, score: app.session.game.score } : null),
+    busy: () => app.session?.isBusy ?? false,
+    botMove: async () => (app.session ? app.session.botMove() : false),
+    validMove: () => {
+      const s = app.session;
+      const m = s ? listMoves(s.game.board)[0] : undefined;
+      return s && m ? { a: s.view.clientCenter(m.a.x, m.a.y), b: s.view.clientCenter(m.b.x, m.b.y) } : null;
+    },
+    swap: async (ax: number, ay: number, bx: number, by: number) => (app.session ? app.session.trySwap({ x: ax, y: ay }, { x: bx, y: by }) : false),
+  };
+  (window as unknown as { __kevphare: typeof api }).__kevphare = api;
+}

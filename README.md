@@ -1,0 +1,72 @@
+# Kevphare
+
+**Rallume le phare de l'île aux Lueurs.** Un jeu de match-3 narratif original, pensé d'abord pour le téléphone.
+
+![Les quatre quartiers restaurés](docs/quartiers.png)
+
+Maëlle revient sur l'île de son enfance : depuis que le vieux phare s'est éteint, les bateaux ne viennent plus et le village s'est endormi. Aligne coquillages, étoiles de mer, algues, gouttes, nacres et perles pour gagner des étoiles, puis dépense-les pour restaurer l'île quartier par quartier, jusqu'à rallumer le phare.
+
+## Le jeu
+
+- **36 niveaux** répartis en 4 quartiers : le Quai des Brumes, la Maison du gardien, le Village des Lueurs, le Phare des Lueurs.
+- **20 rénovations** qui transforment le décor sous tes yeux, avec leurs scènes de dialogue.
+- **6 personnages** : Maëlle, Papi Yvon, Rosa, Basile, Iris… et Tidou le goéland.
+- **Objets spéciaux** : 4 en ligne → Fusée (ligne ou colonne), L ou T → Bombe (3×3), 5 en ligne → Phare (efface une couleur).
+- **Combinaisons** : Fusée + Fusée (croix), Fusée + Bombe (3 lignes et 3 colonnes), Bombe + Bombe (5×5), Phare + objet (toute une couleur transformée), Phare + Phare (tout le plateau).
+- **Obstacles** : sable (1 ou 2 couches), caisses (1 ou 2 coups), filets.
+- **Feu d'artifice final** : chaque coup restant devient une fusée qui rapporte des points.
+- Musique et sons **synthétisés en direct** (aucun fichier audio), mouvements réduits, jeu au doigt (glisser ou toucher-toucher) et à la souris.
+
+## Qualité
+
+| Garde-fou | Commande |
+|---|---|
+| TypeScript strict (`noUncheckedIndexedAccess`, etc.) | `npm run typecheck` |
+| Pas de fichier-dieu : 400 lignes max par module | `npm run check:size` |
+| Tests unitaires + couverture minimale (moteur, sauvegarde, progression, données, bot) | `npm run test:cov` |
+| **Le bot termine chacun des 36 niveaux** sur des graines jamais vues (≥ 70 % de victoires) | `npm run test:bot` |
+| **Parcours complet automatisé** dans Chromium : 36 niveaux + 20 rénovations jusqu'à la fin, via la vraie interface | `npm run test:e2e` |
+
+La CI GitHub Actions lance tout cela à chaque push et **bloque la publication** sur GitHub Pages si un seul garde-fou échoue.
+
+### Calibrage par le bot
+
+Les coups et les paliers d'étoiles de chaque niveau ne sont pas réglés à la main : `npm run calibrate` fait jouer le bot sur 24 parties par niveau, prend le nombre de coups dont il a besoin, ajoute une marge pour les humains (plus large au début), et fixe les paliers d'étoiles d'après ses scores. Un test vérifie que le calibrage correspond bien aux niveaux actuels.
+
+### Sauvegarde
+
+Format versionné avec somme de contrôle, double emplacement (principal + secours), migrations entre versions, validation stricte, et repli sur une partie neuve si tout est illisible. Fonctionne même sans `localStorage` (navigation privée).
+
+### Performance mobile
+
+Plateau en canvas avec pièces pré-dessinées en cache (un `drawImage` par pièce), particules en pool fixe, densité de pixels plafonnée à 2, décors en SVG léger, ~35 ko de JavaScript compressé, aucune image à télécharger.
+
+## Architecture
+
+```
+src/
+  core/    moteur pur (aucun DOM) : grille, alignements, gravité, objets spéciaux, résolution, partie
+  bot/     joueur automatique (simulation de chaque coup)
+  data/    niveaux, calibrage, histoire
+  meta/    règles de progression (étoiles, déblocages, rénovations)
+  save/    schéma, validation, stockage robuste
+  render/  canvas : pièces, plateau, effets, animations, entrées
+  art/     palette, décors SVG, portraits
+  audio/   synthèse Web Audio
+  ui/      écrans et fenêtres
+  app/     orchestration
+```
+
+## Développer
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm run ci         # tous les garde-fous
+```
+
+Paramètres d'URL utiles : `?reset` (nouvelle partie), `?seed=123` (graine fixe), `?fast` (animations instantanées).
+
+---
+
+Un jeu original de Kevin Creations.

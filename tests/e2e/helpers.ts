@@ -1,0 +1,44 @@
+import { expect, type Page } from '@playwright/test';
+
+declare global {
+  interface Window {
+    __kevphare: {
+      screen: () => string;
+      save: () => { levels: Record<string, { stars: number; score: number }>; tasks: string[]; seen: string[] };
+      level: () => { id: number; status: string; moves: number; score: number } | null;
+      busy: () => boolean;
+      botMove: () => Promise<boolean>;
+      validMove: () => { a: { x: number; y: number }; b: { x: number; y: number } } | null;
+    };
+  }
+}
+
+export async function newGame(page: Page, extra = ''): Promise<void> {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(`/?reset&fast&seed=4242${extra}`);
+  await page.getByTestId('title-play').click();
+  await skipDialogues(page);
+  await expect(page.locator('[data-screen=home]')).toBeVisible();
+  (page as unknown as { __errors: string[] }).__errors = errors;
+}
+
+export async function skipDialogues(page: Page): Promise<void> {
+  for (let i = 0; i < 6; i++) {
+    const skip = page.getByTestId('dlg-skip');
+    if (!(await skip.count())) return;
+    await skip.first().click({ timeout: 3000 }).catch(() => undefined);
+    await page.waitForTimeout(30);
+  }
+}
+
+/** Joue le niveau ouvert avec le bot jusqu'à la fenêtre de résultat. */
+export async function botPlayLevel(page: Page): Promise<'win' | 'lose'> {
+  await expect(page.locator('[data-screen=play]')).toBeVisible();
+  for (let guard = 0; guard < 200; guard++) {
+    if (await page.getByTestId('result-win').count()) return 'win';
+    if (await page.getByTestId('result-lose').count()) return 'lose';
+    await page.evaluate(() => window.__kevphare.botMove());
+  }
+  throw new Error('Le niveau ne se termine pas');
+}

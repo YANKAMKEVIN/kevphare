@@ -1,0 +1,133 @@
+import { chooseMove } from '../bot/bot';
+import { Game } from '../core/game';
+import type { PlayableLevel } from '../core/level';
+import { listMoves } from '../core/moves';
+import { hashSeed } from '../core/rng';
+import type { Pos } from '../core/types';
+import type { Sound } from '../audio/sound';
+import { BoardView } from '../render/boardView';
+import { attachInput } from '../render/input';
+import { h } from '../ui/dom';
+import { Hud } from '../ui/hud';
+
+export interface SessionEnd {
+  won: boolean;
+  score: number;
+  stars: number;
+  game: Game;
+}
+
+/** Une partie à l'écran : relie le moteur, le rendu, les entrées et le HUD. */
+export class Session {
+  readonly game: Game;
+  readonly view: BoardView;
+  readonly hud: Hud;
+  readonly el: HTMLElement;
+  private busy = false;
+  private ended = false;
+  private hintTimer = 0;
+  private detach: () => void;
+  private resizeObs: ResizeObserver;
+
+  constructor(
+    level: PlayableLevel,
+    seed: number,
+    private readonly sound: Sound,
+    private readonly opts: { speed: number; backdrop: string; onEnd: (r: SessionEnd) => void; onPause: () => void },
+  ) {
+    this.game = new Game(level, seed);
+    const canvas = h('canvas', { class: 'board', 'data-testid': 'board', 'aria-label': 'Plateau de jeu' });
+    const stage = h('div', { class: 'stage' }, canvas);
+    this.hud = new Hud(this.game, opts.onPause);
+    this.el = h('section', { class: 'screen play', 'data-screen': 'play' }, h('div', { class: 'play-backdrop', 'aria-hidden': 'true', html: opts.backdrop }), this.hud.el, stage);
+    this.view = new BoardView(canvas, this.game.board);
+    this.view.speed = opts.speed;
+    this.view.onSfx = (s, c) => sound.sfx(s, c);
+    this.view.sync();
+    this.detach = attachInput(this.view, (a, b) => void this.trySwap(a, b), () => this.resetHint());
+    this.resizeObs = new ResizeObserver(() => this.layout(stage));
+    this.resizeObs.observe(stage);
+  }
+
+  private layout(stage: HTMLElement): void {
+    const r = stage.getBoundingClientRect();
+    if (r.width < 10 || r.height < 10) return;
+    this.view.resize(r.width - 8, r.height - 8);
+    this.view.draw();
+  }
+
+  start(): void {
+    this.view.start();
+    this.resetHint();
+  }
+
+  get isBusy(): boolean {
+    return this.busy;
+  }
+
+  private resetHint(): void {
+    this.view.hint = null;
+    window.clearTimeout(this.hintTimer);
+    if (this.ended) return;
+    this.hintTimer = window.setTimeout(() => {
+      if (this.busy || this.game.status !== 'playing') return;
+      const m = listMoves(this.game.board)[0];
+      this.view.hint = m ?? null;
+    }, 6000);
+  }
+
+  /** Point d'entrée unique d'un coup (doigt, souris ou bot de test). */
+  async trySwap(a: Pos, b: Pos): Promise<boolean> {
+    if (this.busy || this.ended || this.game.status !== 'playing') return false;
+    this.busy = true;
+    this.resetHint();
+    try {
+      const r = this.game.play(a, b);
+      await this.view.play(r.events);
+      this.hud.update();
+      if (this.game.status !== 'playing') await this.finish();
+      return r.valid;
+    } finally {
+      this.busy = false;
+      this.resetHint();
+    }
+  }
+
+  /** Coup choisi par le bot (tests de bout en bout et démonstration). */
+  async botMove(): Promise<boolean> {
+    if (this.busy || this.ended) return false;
+    const m = chooseMove(this.game, hashSeed('ui-bot', this.game.movesUsed, this.game.score));
+    if (!m) return false;
+    return this.trySwap(m.a, m.b);
+  }
+
+  private async finish(): Promise<void> {
+    this.ended = true;
+    window.clearTimeout(this.hintTimer);
+    const won = this.game.status === 'won';
+    if (won) {
+      this.sound.sfx('win');
+      this.view.fx.text('Objectifs atteints !', this.view.canvas.clientWidth / 2, this.view.canvas.clientHeight / 2, this.view.cell * 0.85, '#ffd27a');
+      await this.view.tweens.wait(700);
+      const events = this.game.finale();
+      if (events.length) {
+        this.view.fx.text('Feu d’artifice !', this.view.canvas.clientWidth / 2, this.view.canvas.clientHeight * 0.3, this.view.cell * 0.8, '#9fe3ff');
+        await this.view.play(events);
+        this.hud.update();
+      }
+      await this.view.tweens.wait(400);
+    } else {
+      this.sound.sfx('lose');
+      await this.view.tweens.wait(500);
+    }
+    this.opts.onEnd({ won, score: this.game.score, stars: this.game.starsFor(), game: this.game });
+  }
+
+  destroy(): void {
+    window.clearTimeout(this.hintTimer);
+    this.detach();
+    this.resizeObs.disconnect();
+    this.view.stop();
+    this.el.remove();
+  }
+}

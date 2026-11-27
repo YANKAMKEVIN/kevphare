@@ -1,0 +1,11 @@
+{
+  "name": "Kevphare",
+  "short_name": "Kevphare",
+  "description": "Match-3 narratif : rallume le phare de l'île aux Lueurs.",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1826",
+  "theme_color": "#0b1826",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
