@@ -1,8 +1,8 @@
-# Kevphare : écrit prompts/*.txt pour la génération d'images (Codex).
+# Île Lumière : écrit prompts/*.txt pour la génération d'images (Codex).
 # Usage : python3 ecrire_prompts.py && ./tout.sh
 import os
 os.makedirs("prompts", exist_ok=True)
-ADN = """PROJET : « Kevphare », jeu vidéo 2D ORIGINAL de match-3 narratif pour téléphone. La jeune Maëlle revient sur l'île aux Lueurs, une petite île bretonne imaginaire, pour restaurer le port, la maison du gardien, le village et rallumer le vieux phare. Œuvre ORIGINALE : ne reprends aucun personnage, logo, style signature ni élément d'un jeu, film ou dessin animé existant.
+ADN = """PROJET : « Île Lumière », jeu vidéo 2D ORIGINAL de match-3 narratif pour téléphone. La jeune Maëlle revient sur l'île aux Lueurs, une petite île bretonne imaginaire, pour restaurer le port, la maison du gardien, le village et rallumer le vieux phare. Œuvre ORIGINALE : ne reprends aucun personnage, logo, style signature ni élément d'un jeu, film ou dessin animé existant.
 
 STYLE VERROUILLÉ (identique pour toutes les images) : illustration 2D peinte façon PAPIER DÉCOUPÉ et gouache, digne d'un jeu mobile commercial haut de gamme. Formes simples et rondes, silhouettes lisibles en couches superposées avec de douces ombres portées entre les couches, texture discrète de papier et de grain. Palette « Nocturne marin » : bleu nuit #0b1826, encre #173a54, lagon #2a8c99, écume #eaf4f1, sable #f3dcaa, lanterne dorée #ffc35c, braise #ff8a4c, corail #ef5d5d, nacre #a77bf0. Lumières chaudes des lanternes contre bleus profonds de la mer. Ambiance : tendre, nostalgique, pleine d'espoir. Pas de texte, pas de lettres, pas de chiffres, pas de signature, pas de filigrane."""
 open("prompts/_ADN.txt", "w").write(ADN)

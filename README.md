@@ -1,6 +1,6 @@
-# Kevphare
+# Île Lumière
 
-**Rallume le phare de l'île aux Lueurs.** Un jeu de match-3 narratif original, pensé d'abord pour le téléphone.
+**Rallume le phare d'Île Lumière.** Un jeu de match-3 narratif original, pensé d'abord pour le téléphone.
 
 ![Les quatre quartiers restaurés](docs/quartiers.jpg)
 

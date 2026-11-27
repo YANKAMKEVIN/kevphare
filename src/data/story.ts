@@ -1,4 +1,4 @@
-/** L'histoire de Kevphare : personnages, chapitres, rénovations et dialogues. */
+/** L'histoire d'Île Lumière : personnages, chapitres, rénovations et dialogues. */
 
 export type CharacterId = 'maelle' | 'yvon' | 'rosa' | 'tidou' | 'basile' | 'iris';
 
@@ -49,7 +49,7 @@ export const CHAPTERS: readonly Chapter[] = [
   {
     id: 1, name: 'Le Quai des Brumes', place: 'quai', firstLevel: 1, lastLevel: 9,
     intro: [
-      { who: 'maelle', text: 'L’île aux Lueurs… Je n’étais pas revenue depuis mes sept ans.' },
+      { who: 'maelle', text: 'Île Lumière… Je n’étais pas revenue depuis mes sept ans.' },
       { who: 'yvon', text: 'Maëlle ! Ma grande, te voilà enfin. Regarde un peu ce qu’est devenu notre vieux quai.' },
       { who: 'yvon', text: 'Depuis que le phare s’est éteint, les bateaux ne viennent plus. Le village s’est endormi.' },
       { who: 'tidou', text: 'Kriii ! Kriii !' },

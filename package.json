@@ -2,7 +2,7 @@
   "name": "kevphare",
   "version": "1.0.0",
   "private": true,
-  "description": "Kevphare : un match-3 narratif original. Rallume le phare de l'île aux Lueurs.",
+  "description": "Île Lumière : un match-3 narratif original. Rallume le phare de l'île aux Lueurs.",
   "type": "module",
   "scripts": {
     "dev": "vite",

@@ -1,4 +1,4 @@
-/* Kevphare · direction artistique « Nocturne marin » */
+/* Île Lumière · direction artistique « Nocturne marin » */
 :root {
   --night: #0b1826;
   --abyss: #0f2537;
@@ -70,7 +70,7 @@ button:disabled { cursor: default; }
 @keyframes sweep { to { transform: rotate(360deg); } }
 .logo-phare .glow { animation: breathe 2.8s ease-in-out infinite; transform-origin: 100px 52px; }
 @keyframes breathe { 50% { opacity: .65; transform: scale(.92); } }
-.logo { font-family: var(--display); font-weight: 800; font-size: clamp(48px, 15vw, 72px); margin: 0; line-height: 1; letter-spacing: -.02em; color: var(--paper); text-shadow: 0 0 28px rgba(255, 195, 92, .45), 0 4px 0 #0a1424; }
+.logo { font-family: var(--display); font-weight: 800; font-size: clamp(44px, 13vw, 66px); white-space: nowrap; margin: 0; line-height: 1; letter-spacing: -.02em; color: var(--paper); text-shadow: 0 0 28px rgba(255, 195, 92, .45), 0 4px 0 #0a1424; }
 .logo span { color: var(--lantern); }
 .logo.small { font-size: 54px; }
 .tagline { margin: 0 24px; font-size: 17px; color: #cfe2ea; max-width: 30ch; }

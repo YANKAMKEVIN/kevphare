@@ -1,7 +1,7 @@
 {
-  "name": "Kevphare",
-  "short_name": "Kevphare",
-  "description": "Match-3 narratif : rallume le phare de l'île aux Lueurs.",
+  "name": "Île Lumière",
+  "short_name": "Île Lumière",
+  "description": "Match-3 narratif : rallume le phare d'Île Lumière.",
   "start_url": "./",
   "display": "standalone",
   "orientation": "portrait",

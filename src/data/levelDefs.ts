@@ -1,7 +1,7 @@
 import type { LevelDef } from '../core/level';
 
 /**
- * Les 36 niveaux de l'île aux Lueurs, 9 par chapitre.
+ * Les 36 niveaux de Île Lumière, 9 par chapitre.
  * Les coups indiqués sont une base : `npm run calibrate` les ajuste avec le bot.
  */
 const F = (n: number) => Array<string>(n);

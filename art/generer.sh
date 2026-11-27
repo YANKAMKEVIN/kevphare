@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kevphare : génère une image avec Codex -> out/<ID>.png
+# Île Lumière : génère une image avec Codex -> out/<ID>.png
 # Usage : ./generer.sh ID   (lit prompts/ID.txt, préfixé par prompts/_ADN.txt)
 set -uo pipefail
 cd "$(dirname "$0")"
