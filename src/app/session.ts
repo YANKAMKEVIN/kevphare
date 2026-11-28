@@ -99,12 +99,25 @@ export class Session {
     }
   }
 
+  private nextBotMove() {
+    return chooseMove(this.game, hashSeed('ui-bot', this.game.movesUsed, this.game.score));
+  }
+
   /** Coup choisi par le bot (tests de bout en bout et démonstration). */
   async botMove(): Promise<boolean> {
     if (this.busy || this.ended) return false;
-    const m = chooseMove(this.game, hashSeed('ui-bot', this.game.movesUsed, this.game.score));
+    const m = this.nextBotMove();
     if (!m) return false;
     return this.trySwap(m.a, m.b);
+  }
+
+  /** Le prochain coup du bot finirait-il la partie ? Simulé sur une copie (tests de bout en bout). */
+  botMoveEnds(): boolean {
+    const m = this.nextBotMove();
+    if (!m) return false;
+    const sim = this.game.clone();
+    sim.play(m.a, m.b);
+    return sim.status !== 'playing';
   }
 
   private async finish(): Promise<void> {
@@ -124,6 +137,8 @@ export class Session {
       await this.view.tweens.wait(400);
     } else {
       this.sound.sfx('lose');
+      // Défaite avec des coups restants : la grille est bloquée (sortie de secours du remélange).
+      if (this.game.movesLeft > 0) this.view.fx.text('Grille bloquée', this.view.canvas.clientWidth / 2, this.view.canvas.clientHeight / 2, this.view.cell * 0.8, '#9fe3ff');
       await this.view.tweens.wait(500);
     }
     if (this.destroyed) return;

@@ -268,7 +268,7 @@ export class BoardView {
   private async animShuffle(ev: ShuffleEvent): Promise<void> {
     this.onSfx('shuffle');
     this.fx.text('Mélange !', this.cssW / 2, this.cssH / 2, this.cell * 0.9, '#9fe3ff');
-    const colors = new Map(ev.recolored.map((r) => [r.id, r.color]));
+    const finals = new Map(ev.recolored.map((r) => [r.id, r]));
     await Promise.all(
       ev.moves.map((m) => {
         const s = this.sprites.get(m.id);
@@ -277,7 +277,11 @@ export class BoardView {
           s.x = m.from.x + (m.to.x - m.from.x) * p;
           s.y = m.from.y + (m.to.y - m.from.y) * p;
           s.scale = 1 - Math.sin(p * Math.PI) * 0.35;
-          if (p > 0.5) s.color = colors.get(m.id) ?? s.color;
+          const f = finals.get(m.id);
+          if (p > 0.5 && f) {
+            s.color = f.color;
+            s.special = f.special;
+          }
         });
       }),
     );
