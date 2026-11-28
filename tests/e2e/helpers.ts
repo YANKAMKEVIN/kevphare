@@ -9,6 +9,8 @@ declare global {
       busy: () => boolean;
       looping: () => boolean;
       botMove: () => Promise<boolean>;
+      botMoveEnds: () => boolean;
+      setSpeed: (v: number) => void;
       validMove: () => { a: { x: number; y: number }; b: { x: number; y: number } } | null;
     };
   }

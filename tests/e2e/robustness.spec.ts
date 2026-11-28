@@ -2,23 +2,35 @@ import { expect, test } from '@playwright/test';
 import { newGame, openNextLevel, pageErrors } from './helpers';
 
 test('pas de pause pendant le feu d’artifice : la victoire est bien enregistrée', async ({ page }) => {
-  test.setTimeout(180_000);
-  // Vraies animations du plateau (pas de ?fast), mais sans les pulsations décoratives infinies
+  test.setTimeout(90_000);
+  // Pas de ?fast (il couperait le bouquet final), mais sans les pulsations décoratives infinies
   // (bouton « Jouer » qui grossit en boucle) : comme un joueur qui a demandé moins de mouvement.
   // Sinon Playwright attend en vain que le bouton soit « stable » avant de cliquer.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await newGame(page, '', false);
   await expect(page.getByTestId('play-next')).toHaveCSS('animation-name', 'none');
   await openNextLevel(page);
+  // Les coups ordinaires sont joués sans animation ; seul le coup qui finit la partie (simulé
+  // d'avance sur une copie) garde les vraies animations, pour que la pause tombe pendant le bouquet.
   for (let guard = 0; guard < 40; guard++) {
-    // Coup lancé sans attendre la fin des animations, comme un joueur pressé.
-    await page.evaluate(() => void window.__kevphare.botMove());
-    await expect.poll(() => page.evaluate(() => window.__kevphare.busy()), { timeout: 10_000 }).toBe(true).catch(() => undefined);
-    const status = await page.evaluate(() => window.__kevphare.level()?.status);
-    if (status !== 'playing') break;
-    await expect.poll(() => page.evaluate(() => window.__kevphare.busy()), { timeout: 15_000 }).toBe(false);
+    if (!(await page.evaluate(() => window.__kevphare.botMoveEnds()))) {
+      await page.evaluate(() => {
+        window.__kevphare.setSpeed(0);
+        return window.__kevphare.botMove();
+      });
+      continue;
+    }
+    // Dernier coup à vitesse normale, lancé sans attendre la fin des animations, comme un joueur pressé.
+    await page.evaluate(() => {
+      window.__kevphare.setSpeed(1);
+      void window.__kevphare.botMove();
+    });
+    await expect.poll(() => page.evaluate(() => window.__kevphare.level()?.status), { timeout: 15_000 }).not.toBe('playing');
+    break;
   }
   expect(await page.evaluate(() => window.__kevphare.level()?.status)).not.toBe('playing');
+  // La pause est tentée pendant les animations de fin, avant la fenêtre de résultat.
+  await expect(page.locator('[data-testid^=result-]')).toHaveCount(0);
   await page.getByTestId('pause').click();
   await expect(page.getByTestId('pause-quit')).toHaveCount(0);
   await expect(page.locator('[data-testid^=result-]').first()).toBeVisible({ timeout: 20_000 });
