@@ -3,7 +3,12 @@ import { newGame, openNextLevel, pageErrors } from './helpers';
 
 test('pas de pause pendant le feu d’artifice : la victoire est bien enregistrée', async ({ page }) => {
   test.setTimeout(180_000);
+  // Vraies animations du plateau (pas de ?fast), mais sans les pulsations décoratives infinies
+  // (bouton « Jouer » qui grossit en boucle) : comme un joueur qui a demandé moins de mouvement.
+  // Sinon Playwright attend en vain que le bouton soit « stable » avant de cliquer.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await newGame(page, '', false);
+  await expect(page.getByTestId('play-next')).toHaveCSS('animation-name', 'none');
   await openNextLevel(page);
   for (let guard = 0; guard < 40; guard++) {
     // Coup lancé sans attendre la fin des animations, comme un joueur pressé.
