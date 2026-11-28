@@ -25,6 +25,7 @@ export class Session {
   readonly el: HTMLElement;
   private busy = false;
   private ended = false;
+  private destroyed = false;
   private hintTimer = 0;
   private detach: () => void;
   private resizeObs: ResizeObserver;
@@ -38,7 +39,11 @@ export class Session {
     this.game = new Game(level, seed);
     const canvas = h('canvas', { class: 'board', 'data-testid': 'board', 'aria-label': 'Plateau de jeu' });
     const stage = h('div', { class: 'stage' }, canvas);
-    this.hud = new Hud(this.game, opts.onPause);
+    // Pas de pause une fois les objectifs atteints ou les coups épuisés : sinon « Quitter »
+    // pendant le feu d'artifice perdait la victoire, et le résultat s'ouvrait par-dessus la pause.
+    this.hud = new Hud(this.game, () => {
+      if (!this.ended && !this.destroyed && this.game.status === 'playing') opts.onPause();
+    });
     this.el = h('section', { class: 'screen play', 'data-screen': 'play' }, h('div', { class: 'play-backdrop', 'aria-hidden': 'true', html: opts.backdrop }, ...opts.backdropLayers), this.hud.el, stage);
     this.view = new BoardView(canvas, this.game.board);
     this.view.speed = opts.speed;
@@ -78,12 +83,13 @@ export class Session {
 
   /** Point d'entrée unique d'un coup (doigt, souris ou bot de test). */
   async trySwap(a: Pos, b: Pos): Promise<boolean> {
-    if (this.busy || this.ended || this.game.status !== 'playing') return false;
+    if (this.busy || this.ended || this.destroyed || this.game.status !== 'playing') return false;
     this.busy = true;
     this.resetHint();
     try {
       const r = this.game.play(a, b);
       await this.view.play(r.events);
+      if (this.destroyed) return r.valid;
       this.hud.update();
       if (this.game.status !== 'playing') await this.finish();
       return r.valid;
@@ -120,10 +126,12 @@ export class Session {
       this.sound.sfx('lose');
       await this.view.tweens.wait(500);
     }
+    if (this.destroyed) return;
     this.opts.onEnd({ won, score: this.game.score, stars: this.game.starsFor(), game: this.game });
   }
 
   destroy(): void {
+    this.destroyed = true;
     window.clearTimeout(this.hintTimer);
     this.detach();
     this.resizeObs.disconnect();
