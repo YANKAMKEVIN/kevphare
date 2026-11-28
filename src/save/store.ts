@@ -14,6 +14,8 @@ export interface KeyValue {
 
 export const KEY = 'kevphare.save';
 export const BACKUP_KEY = 'kevphare.save.bak';
+/** Sauvegarde d'une version plus récente du jeu (retour à une ancienne version) : mise de côté, jamais écrasée. */
+export const FUTURE_KEY = 'kevphare.save.future';
 
 interface Envelope {
   v: number;
@@ -64,12 +66,28 @@ export function decode(raw: string | null): SaveData | null {
   if (env.v > SAVE_VERSION || env.v < 1) return null;
   if (checksum(JSON.stringify(env.data)) !== env.sum) return null;
   let data = env.data as Record<string, unknown>;
-  for (let v = env.v; v < SAVE_VERSION; v++) {
-    const m = MIGRATIONS[v];
-    if (!m) return null;
-    data = m(data);
+  try {
+    for (let v = env.v; v < SAVE_VERSION; v++) {
+      const m = MIGRATIONS[v];
+      if (!m) return null;
+      data = m(data);
+    }
+  } catch {
+    // Une migration qui casse sur des données inattendues ne doit pas bloquer le démarrage.
+    return null;
   }
   return isValidSave(data) ? data : null;
+}
+
+/** Version annoncée par une enveloppe (sans la valider), ou null. */
+export function envelopeVersion(raw: string | null): number | null {
+  if (!raw) return null;
+  try {
+    const env = JSON.parse(raw) as Partial<Envelope> | null;
+    return env && typeof env.v === 'number' ? env.v : null;
+  } catch {
+    return null;
+  }
 }
 
 export interface LoadResult {
@@ -87,6 +105,13 @@ export class SaveStore {
     const primary = this.safeGet(KEY);
     const p = decode(primary);
     if (p) return { data: p, source: 'primary' };
+    if ((envelopeVersion(primary) ?? 0) > SAVE_VERSION && primary && !this.safeGet(FUTURE_KEY)) {
+      try {
+        this.kv.setItem(FUTURE_KEY, primary);
+      } catch {
+        /* stockage plein : tant pis, on continue */
+      }
+    }
     const b = decode(this.safeGet(BACKUP_KEY));
     if (b) {
       this.save(b);
@@ -96,16 +121,26 @@ export class SaveStore {
     return { data: freshSave(this.now(), seed), source: 'fresh' };
   }
 
-  /** Écrit d'abord le secours (ancienne valeur valide), puis le principal. */
+  /**
+   * Écrit d'abord le secours (ancienne valeur valide), puis le principal.
+   * Stockage plein : on sacrifie le secours pour garder au moins la progression la plus récente.
+   */
   save(data: SaveData): boolean {
     if (!isValidSave(data)) throw new Error('Sauvegarde invalide refusée');
+    const json = encode(data);
     try {
       const current = this.safeGet(KEY);
       if (current && decode(current)) this.kv.setItem(BACKUP_KEY, current);
-      this.kv.setItem(KEY, encode(data));
+      this.kv.setItem(KEY, json);
       return true;
     } catch {
-      return false;
+      try {
+        this.kv.removeItem(BACKUP_KEY);
+        this.kv.setItem(KEY, json);
+        return true;
+      } catch {
+        return false;
+      }
     }
   }
 

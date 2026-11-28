@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { freshSave, isValidSave, SAVE_VERSION } from '../../src/save/schema';
-import { BACKUP_KEY, decode, encode, KEY, MemoryKV, SaveStore } from '../../src/save/store';
+import { BACKUP_KEY, type KeyValue, decode, encode, envelopeVersion, FUTURE_KEY, KEY, MemoryKV, MIGRATIONS, SaveStore } from '../../src/save/store';
 import { hashSeed } from '../../src/core/rng';
 
 const sample = () => ({ ...freshSave(1000, 42), levels: { '1': { stars: 3, score: 12000 } }, tasks: ['ponton'], starsSpent: 1 });
@@ -64,5 +64,51 @@ describe('sauvegarde', () => {
     store.reset();
     expect(kv.getItem(KEY)).toBeNull();
     expect(kv.getItem(BACKUP_KEY)).toBeNull();
+  });
+  it('une migration qui casse sur des données inattendues donne null, sans exception', () => {
+    const weird = { stars: 'texte', tasks: 'pas une liste' };
+    const json = JSON.stringify(weird);
+    const raw = JSON.stringify({ v: 1, sum: hashSeed('kevphare', json), data: weird });
+    expect(decode(raw)).toBeNull();
+    const original = MIGRATIONS[1]!;
+    MIGRATIONS[1] = () => {
+      throw new Error('boum');
+    };
+    try {
+      expect(() => decode(raw)).not.toThrow();
+      expect(decode(raw)).toBeNull();
+    } finally {
+      MIGRATIONS[1] = original;
+    }
+  });
+  it('stockage plein : sacrifie le secours pour garder la progression la plus récente', () => {
+    const kv = new MemoryKV();
+    const store = new SaveStore(kv);
+    store.save(sample());
+    // Quota simulé : plus de place pour le principal tant que le secours existe.
+    const full: KeyValue = {
+      getItem: (k) => kv.getItem(k),
+      removeItem: (k) => kv.removeItem(k),
+      setItem: (k, v) => {
+        if (k === KEY && kv.getItem(BACKUP_KEY) !== null) throw new Error('QuotaExceededError');
+        kv.setItem(k, v);
+      },
+    };
+    const s2 = new SaveStore(full);
+    expect(s2.save({ ...sample(), starsSpent: 3 })).toBe(true);
+    expect(s2.load().data.starsSpent).toBe(3);
+    expect(kv.getItem(BACKUP_KEY)).toBeNull();
+  });
+  it('une sauvegarde d’une version plus récente est mise de côté, pas écrasée', () => {
+    const kv = new MemoryKV();
+    const future = JSON.stringify({ v: SAVE_VERSION + 1, sum: 1, data: { nouveau: true } });
+    kv.setItem(KEY, future);
+    expect(envelopeVersion(future)).toBe(SAVE_VERSION + 1);
+    expect(envelopeVersion('{cassé')).toBeNull();
+    const store = new SaveStore(kv);
+    expect(store.load().source).toBe('fresh');
+    expect(kv.getItem(FUTURE_KEY)).toBe(future);
+    store.save(sample());
+    expect(kv.getItem(FUTURE_KEY)).toBe(future);
   });
 });
