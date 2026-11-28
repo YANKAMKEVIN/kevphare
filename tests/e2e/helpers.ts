@@ -7,16 +7,17 @@ declare global {
       save: () => { levels: Record<string, { stars: number; score: number }>; tasks: string[]; seen: string[] };
       level: () => { id: number; status: string; moves: number; score: number } | null;
       busy: () => boolean;
+      looping: () => boolean;
       botMove: () => Promise<boolean>;
       validMove: () => { a: { x: number; y: number }; b: { x: number; y: number } } | null;
     };
   }
 }
 
-export async function newGame(page: Page, extra = ''): Promise<void> {
+export async function newGame(page: Page, extra = '', fast = true): Promise<void> {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(`/?reset&fast&seed=4242${extra}`);
+  await page.goto(`/?reset${fast ? '&fast' : ''}&seed=4242${extra}`);
   await page.getByTestId('title-play').click();
   await skipDialogues(page);
   await expect(page.locator('[data-screen=home]')).toBeVisible();
@@ -41,4 +42,15 @@ export async function botPlayLevel(page: Page): Promise<'win' | 'lose'> {
     await page.evaluate(() => window.__kevphare.botMove());
   }
   throw new Error('Le niveau ne se termine pas');
+}
+
+export function pageErrors(page: Page): string[] {
+  return (page as unknown as { __errors: string[] }).__errors;
+}
+
+/** Ouvre le prochain niveau depuis la carte de l'île. */
+export async function openNextLevel(page: Page): Promise<void> {
+  await page.getByTestId('play-next').click();
+  await page.getByTestId('intro-play').click();
+  await expect(page.locator('[data-screen=play]')).toBeVisible();
 }
