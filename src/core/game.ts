@@ -200,7 +200,12 @@ export class Game {
       this.status = 'lost';
       return;
     }
-    if (!hasMove(this.board)) events.push(shuffleBoard(this.board, this.rng, this.level.colors));
+    if (hasMove(this.board)) return;
+    const shuffle = shuffleBoard(this.board, this.rng, this.level.colors);
+    events.push(shuffle);
+    // Grille définitivement bloquée (impossible avec les niveaux actuels) : la partie
+    // s'arrête comme une défaite plutôt que de laisser le joueur sans aucun coup.
+    if (shuffle.stuck) this.status = 'lost';
   }
 
   /**

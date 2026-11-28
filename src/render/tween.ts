@@ -29,10 +29,12 @@ export class Tweens {
   private list: Tween[] = [];
   /** Facteur de vitesse (0 = instantané, pour les tests de bout en bout). */
   speed = 1;
+  /** Arrêté (écran quitté) : toute nouvelle interpolation se termine aussitôt. */
+  private halted = false;
 
   add(dur: number, fn: (p: number) => void, e: Ease = ease.outCubic, delay = 0): Promise<void> {
     const d = dur * this.speed;
-    if (d <= 0) {
+    if (d <= 0 || this.halted) {
       fn(1);
       return Promise.resolve();
     }
@@ -61,6 +63,12 @@ export class Tweens {
       this.list = this.list.filter((t) => !done.includes(t));
       for (const t of done) t.resolve();
     }
+  }
+
+  /** Termine tout et refuse les suivantes : aucune promesse ne reste en suspens après un arrêt. */
+  halt(): void {
+    this.halted = true;
+    this.flush();
   }
 
   flush(): void {

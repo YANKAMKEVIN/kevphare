@@ -40,7 +40,10 @@ export interface SwapEvent {
 export interface ShuffleEvent {
   kind: 'shuffle';
   moves: Array<{ id: number; from: Pos; to: Pos }>;
-  recolored: Array<{ id: number; color: number }>;
+  /** Couleur et nature finales de chaque tuile (la sortie de secours peut créer un Phare). */
+  recolored: Array<{ id: number; color: number; special: Special }>;
+  /** Grille bloquée : aucune paire de tuiles mobiles voisines, plus aucun coup possible. */
+  stuck?: true;
 }
 
 export interface ConvertEvent {

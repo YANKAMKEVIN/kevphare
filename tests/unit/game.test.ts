@@ -153,6 +153,29 @@ describe('Game : obstacles et objectifs', () => {
     }
     expect(shuffled).toBe(true);
   });
+  it('sortie de secours : si aucun mélange ne donne de coup, un Phare apparaît et la partie continue', () => {
+    // Après le coup, il ne reste que 3 tuiles mobiles sur une ligne : aucun mélange ne donne de coup.
+    const lvl = testLevel({ colors: 2, goals: [{ kind: 'collect', color: 0, count: 999 }] });
+    const g = Game.fromBoard(lvl, fromRows(['1n 1 1']), 1);
+    const r = g.play({ x: 1, y: 0 }, { x: 2, y: 0 });
+    expect(r.valid).toBe(true);
+    const sh = r.events.find((e) => e.kind === 'shuffle');
+    expect(sh).toBeDefined();
+    expect(g.status).toBe('playing');
+    expect(g.board.cells.some((c) => c.tile?.special === 'phare')).toBe(true);
+    expect(hasMove(g.board)).toBe(true);
+    expect(hasAnyMatch(g.board)).toBe(false);
+  });
+  it('grille définitivement bloquée après un coup : défaite propre au lieu d’un plantage', () => {
+    const lvl = testLevel({ colors: 2, goals: [{ kind: 'collect', color: 0, count: 999 }] });
+    const g = Game.fromBoard(lvl, fromRows(['# # 1n c2', '1n 0n c1 c2', 'c1 0n 0 0']), 1);
+    const r = g.play({ x: 2, y: 2 }, { x: 3, y: 2 });
+    expect(r.valid).toBe(true);
+    expect(r.events.some((e) => e.kind === 'shuffle' && e.stuck)).toBe(true);
+    expect(g.status).toBe('lost');
+    expect(g.movesLeft).toBeGreaterThan(0);
+    expect(g.play({ x: 2, y: 2 }, { x: 3, y: 2 }).valid).toBe(false);
+  });
   it('clone est indépendant de l’original', () => {
     const g = new Game(testLevel(), 11);
     const c = g.clone(99);

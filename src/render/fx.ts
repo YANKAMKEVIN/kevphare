@@ -40,6 +40,16 @@ export interface FloatText {
 
 const POOL = 360;
 
+/** Retire sur place les éléments éteints (pas de nouveau tableau à chaque image). */
+export function compact<T extends { life: number }>(list: T[]): void {
+  let n = 0;
+  for (let i = 0; i < list.length; i++) {
+    const item = list[i] as T;
+    if (item.life > 0) list[n++] = item;
+  }
+  list.length = n;
+}
+
 export class Fx {
   private parts: Particle[] = Array.from({ length: POOL }, () => ({ alive: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 1, sprite: 0, gravity: 0 }));
   private beams: Beam[] = [];
@@ -82,7 +92,9 @@ export class Fx {
   }
 
   get active(): boolean {
-    return this.beams.length > 0 || this.texts.length > 0 || this.parts.some((p) => p.alive);
+    if (this.beams.length > 0 || this.texts.length > 0) return true;
+    for (const p of this.parts) if (p.alive) return true;
+    return false;
   }
 
   clear(): void {
@@ -104,12 +116,12 @@ export class Fx {
       p.y += p.vy * dt;
     }
     for (const b of this.beams) b.life -= dt;
-    this.beams = this.beams.filter((b) => b.life > 0);
+    compact(this.beams);
     for (const t of this.texts) {
       t.life -= dt;
       t.y -= 40 * dt;
     }
-    this.texts = this.texts.filter((t) => t.life > 0);
+    compact(this.texts);
   }
 
   draw(ctx: CanvasRenderingContext2D, w: number, h: number, cell: number): void {

@@ -8,7 +8,13 @@ export function installDebug(app: App): void {
     save: () => structuredClone(app.save),
     level: () => (app.session ? { id: app.session.game.level.id, status: app.session.game.status, moves: app.session.game.movesLeft, score: app.session.game.score } : null),
     busy: () => app.session?.isBusy ?? false,
+    looping: () => app.session?.view.looping ?? false,
     botMove: async () => (app.session ? app.session.botMove() : false),
+    botMoveEnds: () => app.session?.botMoveEnds() ?? false,
+    /** Vitesse des animations du plateau (0 = instantané, 1 = normale). */
+    setSpeed: (v: number) => {
+      if (app.session) app.session.view.speed = v;
+    },
     validMove: () => {
       const s = app.session;
       const m = s ? listMoves(s.game.board)[0] : undefined;

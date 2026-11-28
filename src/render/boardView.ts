@@ -2,8 +2,9 @@ import { TILE_TONES } from '../art/palette';
 import type { Board } from '../core/board';
 import type { ClearEvent, ConvertEvent, FallEvent, GameEvent, ShuffleEvent, SwapEvent } from '../core/events';
 import type { Move, Pos, Special } from '../core/types';
-import { BoardAtlas } from './boardArt';
+import { BoardAtlas, renderBoardBackground } from './boardArt';
 import { Fx } from './fx';
+import { FrameLoop } from './loop';
 import { TileAtlas } from './tileArt';
 import { ease, Tweens } from './tween';
 
@@ -41,11 +42,17 @@ export class BoardView {
   private crate: number[] = [];
   private net: number[] = [];
   private shake = 0;
-  private raf = 0;
-  private last = 0;
   private time = 0;
-  selected: Pos | null = null;
-  hint: Move | null = null;
+  private dirty = true;
+  private readonly loop = new FrameLoop((now, dt) => {
+    this.time += dt;
+    this.tweens.update(now);
+    this.fx.update(dt);
+    this.shake *= Math.pow(0.002, dt);
+    if (this.needsDraw()) this.draw();
+  });
+  private sel: Pos | null = null;
+  private hintMove: Move | null = null;
   onSfx: (s: Sfx, cascade?: number) => void = () => undefined;
 
   constructor(
@@ -54,6 +61,24 @@ export class BoardView {
   ) {
     this.ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
     this.board = board;
+  }
+
+  get selected(): Pos | null {
+    return this.sel;
+  }
+
+  set selected(p: Pos | null) {
+    this.sel = p;
+    this.dirty = true;
+  }
+
+  get hint(): Move | null {
+    return this.hintMove;
+  }
+
+  set hint(m: Move | null) {
+    this.hintMove = m;
+    this.dirty = true;
   }
 
   set speed(v: number) {
@@ -76,37 +101,8 @@ export class BoardView {
     const px = Math.round(this.cell * this.dpr);
     this.tiles = new TileAtlas(px);
     this.art = new BoardAtlas(px);
-    this.bg = this.renderBackground();
-  }
-
-  private renderBackground(): HTMLCanvasElement {
-    const b = this.board;
-    const cv = document.createElement('canvas');
-    cv.width = this.canvas.width;
-    cv.height = this.canvas.height;
-    const ctx = cv.getContext('2d') as CanvasRenderingContext2D;
-    ctx.scale(this.dpr, this.dpr);
-    const c = this.cell;
-    const shape = (pad: number, color: string) => {
-      ctx.fillStyle = color;
-      for (const cellData of b.cells) {
-        if (cellData.void) continue;
-        const x = this.ox + cellData.x * c - pad;
-        const y = this.oy + cellData.y * c - pad;
-        ctx.beginPath();
-        ctx.roundRect(x, y, c + pad * 2, c + pad * 2, c * 0.22 + pad);
-        ctx.fill();
-      }
-    };
-    shape(c * 0.16, 'rgba(255, 214, 140, 0.22)');
-    shape(c * 0.12, '#0a1724');
-    shape(c * 0.04, '#11314a');
-    for (const cellData of b.cells) {
-      if (cellData.void || !this.art) continue;
-      const sprite = this.art.cell[(cellData.x + cellData.y) % 2] as HTMLCanvasElement;
-      ctx.drawImage(sprite, this.ox + cellData.x * c, this.oy + cellData.y * c, c, c);
-    }
-    return cv;
+    this.bg = renderBoardBackground(b, this.art, this.canvas.width, this.canvas.height, this.dpr, this.cell, this.ox);
+    this.dirty = true;
   }
 
   /** Recopie exactement l'état de la grille (après chaque coup, par sécurité). */
@@ -119,6 +115,7 @@ export class BoardView {
     this.sand = board.cells.map((c) => c.sand);
     this.crate = board.cells.map((c) => c.crate);
     this.net = board.cells.map((c) => c.net);
+    this.dirty = true;
   }
 
   /** Case sous un point de l'écran (coordonnées client), ou null. */
@@ -271,7 +268,7 @@ export class BoardView {
   private async animShuffle(ev: ShuffleEvent): Promise<void> {
     this.onSfx('shuffle');
     this.fx.text('Mélange !', this.cssW / 2, this.cssH / 2, this.cell * 0.9, '#9fe3ff');
-    const colors = new Map(ev.recolored.map((r) => [r.id, r.color]));
+    const finals = new Map(ev.recolored.map((r) => [r.id, r]));
     await Promise.all(
       ev.moves.map((m) => {
         const s = this.sprites.get(m.id);
@@ -280,7 +277,11 @@ export class BoardView {
           s.x = m.from.x + (m.to.x - m.from.x) * p;
           s.y = m.from.y + (m.to.y - m.from.y) * p;
           s.scale = 1 - Math.sin(p * Math.PI) * 0.35;
-          if (p > 0.5) s.color = colors.get(m.id) ?? s.color;
+          const f = finals.get(m.id);
+          if (p > 0.5 && f) {
+            s.color = f.color;
+            s.special = f.special;
+          }
         });
       }),
     );
@@ -302,25 +303,35 @@ export class BoardView {
   }
 
   start(): void {
-    if (this.raf) return;
-    this.last = performance.now();
-    const loop = (now: number) => {
-      const dt = Math.min(0.05, (now - this.last) / 1000);
-      this.last = now;
-      this.time += dt;
-      this.tweens.update(now);
-      this.fx.update(dt);
-      this.shake *= Math.pow(0.002, dt);
-      this.draw();
-      this.raf = requestAnimationFrame(loop);
-    };
-    this.raf = requestAnimationFrame(loop);
+    this.loop.start();
+  }
+
+  /** La boucle d'animation tourne-t-elle (fausse quand l'onglet est caché) ? */
+  get looping(): boolean {
+    return this.loop.active;
+  }
+
+  /**
+   * Faut-il redessiner ? Au repos (aucune animation, aucun objet spécial qui pulse, pas d'indice),
+   * on ne redessine pas : le canvas garde sa dernière image et le téléphone économise sa batterie.
+   */
+  private needsDraw(): boolean {
+    if (this.dirty || this.tweens.active || this.fx.active || this.shake > 0.3 || this.hint) {
+      this.dirty = false;
+      return true;
+    }
+    for (const s of this.sprites.values()) if (s.special !== 'none') return true;
+    return false;
+  }
+
+  /** Demande un rendu à la prochaine image (sélection, redimensionnement…). */
+  invalidate(): void {
+    this.dirty = true;
   }
 
   stop(): void {
-    cancelAnimationFrame(this.raf);
-    this.raf = 0;
-    this.tweens.flush();
+    this.loop.stop();
+    this.tweens.halt();
     this.fx.clear();
   }
 
@@ -342,11 +353,10 @@ export class BoardView {
       const crate = this.crate[i] ?? 0;
       if (crate > 0) ctx.drawImage(this.art.crate[Math.min(2, crate) - 1] as HTMLCanvasElement, x, y, c, c);
     }
-    if (this.selected) {
-      const [px, py] = this.center(this.selected.x, this.selected.y);
+    if (this.sel) {
       ctx.fillStyle = 'rgba(255, 220, 140, 0.28)';
       ctx.beginPath();
-      ctx.roundRect(px - c / 2, py - c / 2, c, c, c * 0.2);
+      ctx.roundRect(this.ox + this.sel.x * c, this.oy + this.sel.y * c, c, c, c * 0.2);
       ctx.fill();
     }
     const hintOn = this.hint ? Math.sin(this.time * 6) * 0.5 + 0.5 : 0;
@@ -362,7 +372,9 @@ export class BoardView {
       }
       if (s.special !== 'none') scale *= 1 + Math.sin(this.time * 4 + s.id) * 0.03;
       const img = this.tiles.get(s.color, s.special);
-      const [px, py] = this.center(s.x, s.y);
+      // Pas de tableau temporaire par pièce et par image : calcul en ligne du centre.
+      const px = this.ox + (s.x + 0.5) * c;
+      const py = this.oy + (s.y + 0.5) * c;
       const size = c * scale;
       ctx.globalAlpha = s.alpha;
       ctx.drawImage(img, px - size / 2, py - size / 2, size, size);
