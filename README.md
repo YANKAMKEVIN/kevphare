@@ -27,12 +27,17 @@ Maëlle revient sur l'île de son enfance : depuis que le vieux phare s'est éte
 | Tests unitaires + couverture minimale (moteur, sauvegarde, progression, données, bot), dont des parties aléatoires sur les 36 niveaux qui vérifient après chaque coup que la grille reste pleine, stable et jouable | `npm run test:cov` |
 | **Le bot termine chacun des 36 niveaux** sur des graines jamais vues (≥ 70 % de victoires), puis **toute la campagne** (36 niveaux + 20 rénovations) avec les vraies règles de progression | `npm run test:bot` |
 | **Parcours complet automatisé** dans Chromium en viewport de téléphone : 36 niveaux + 20 rénovations jusqu'à la fin, via la vraie interface ; plus les écrans, le tactile réel, la pause, l'onglet caché et le stockage indisponible ou plein, sur téléphone et sur bureau | `npm run test:e2e` |
+| **Captures de référence** des écrans principaux (titre, dialogue, île, intro, plateau, pause, résultat) sur téléphone et bureau, avec contrôle que chaque écran est bien peint ; artefact `captures` de la CI, copie téléphone dans [`docs/captures/`](docs/captures/) | `npm run test:e2e` |
 
 La CI GitHub Actions lance tout cela à chaque push et **bloque la publication** sur GitHub Pages si un seul garde-fou échoue.
 
 ### Calibrage par le bot
 
 Les coups et les paliers d'étoiles de chaque niveau ne sont pas réglés à la main : `npm run calibrate` fait jouer le bot sur 24 parties par niveau, prend le nombre de coups dont il a besoin, ajoute une marge pour les humains (plus large au début), et fixe les paliers d'étoiles d'après ses scores. Un test vérifie que le calibrage correspond bien aux niveaux actuels.
+
+### Remélange
+
+Quand plus aucun coup n'existe, le plateau est remélangé (puis recoloré si besoin) jusqu'à avoir au moins un coup et aucun alignement en attente. Si rien ne marche (grille presque entièrement bloquée, impossible avec les niveaux actuels), une sortie de secours casse les alignements case par case et transforme une pièce en Phare, qui s'échange toujours. Si aucune paire de pièces mobiles voisines n'existe, la partie s'arrête proprement sur « Grille bloquée » au lieu de planter.
 
 ### Sauvegarde
 
