@@ -1,4 +1,5 @@
 /** Sprites du plateau (cases, sable, caisses, filets), mis en cache par taille. */
+import type { Board } from '../core/board';
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -184,4 +185,30 @@ export class BoardAtlas {
     this.crate = [crateSprite(px, 1), crateSprite(px, 2)];
     this.net = netSprite(px);
   }
+}
+
+/** Fond du plateau (cadre lumineux + cases en damier), dessiné une fois par redimensionnement. */
+export function renderBoardBackground(b: Board, art: BoardAtlas, width: number, height: number, dpr: number, c: number, offset: number): HTMLCanvasElement {
+  const cv = document.createElement('canvas');
+  cv.width = width;
+  cv.height = height;
+  const ctx = cv.getContext('2d') as CanvasRenderingContext2D;
+  ctx.scale(dpr, dpr);
+  const shape = (pad: number, color: string) => {
+    ctx.fillStyle = color;
+    for (const cell of b.cells) {
+      if (cell.void) continue;
+      ctx.beginPath();
+      ctx.roundRect(offset + cell.x * c - pad, offset + cell.y * c - pad, c + pad * 2, c + pad * 2, c * 0.22 + pad);
+      ctx.fill();
+    }
+  };
+  shape(c * 0.16, 'rgba(255, 214, 140, 0.22)');
+  shape(c * 0.12, '#0a1724');
+  shape(c * 0.04, '#11314a');
+  for (const cell of b.cells) {
+    if (cell.void) continue;
+    ctx.drawImage(art.cell[(cell.x + cell.y) % 2] as HTMLCanvasElement, offset + cell.x * c, offset + cell.y * c, c, c);
+  }
+  return cv;
 }
