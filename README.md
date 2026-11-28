@@ -24,9 +24,9 @@ Maëlle revient sur l'île de son enfance : depuis que le vieux phare s'est éte
 |---|---|
 | TypeScript strict (`noUncheckedIndexedAccess`, etc.) | `npm run typecheck` |
 | Pas de fichier-dieu : 400 lignes max par module | `npm run check:size` |
-| Tests unitaires + couverture minimale (moteur, sauvegarde, progression, données, bot) | `npm run test:cov` |
-| **Le bot termine chacun des 36 niveaux** sur des graines jamais vues (≥ 70 % de victoires) | `npm run test:bot` |
-| **Parcours complet automatisé** dans Chromium : 36 niveaux + 20 rénovations jusqu'à la fin, via la vraie interface | `npm run test:e2e` |
+| Tests unitaires + couverture minimale (moteur, sauvegarde, progression, données, bot), dont des parties aléatoires sur les 36 niveaux qui vérifient après chaque coup que la grille reste pleine, stable et jouable | `npm run test:cov` |
+| **Le bot termine chacun des 36 niveaux** sur des graines jamais vues (≥ 70 % de victoires), puis **toute la campagne** (36 niveaux + 20 rénovations) avec les vraies règles de progression | `npm run test:bot` |
+| **Parcours complet automatisé** dans Chromium en viewport de téléphone : 36 niveaux + 20 rénovations jusqu'à la fin, via la vraie interface ; plus les écrans, le tactile réel, la pause, l'onglet caché et le stockage indisponible ou plein, sur téléphone et sur bureau | `npm run test:e2e` |
 
 La CI GitHub Actions lance tout cela à chaque push et **bloque la publication** sur GitHub Pages si un seul garde-fou échoue.
 
@@ -36,11 +36,11 @@ Les coups et les paliers d'étoiles de chaque niveau ne sont pas réglés à la 
 
 ### Sauvegarde
 
-Format versionné avec somme de contrôle, double emplacement (principal + secours), migrations entre versions, validation stricte, et repli sur une partie neuve si tout est illisible. Fonctionne même sans `localStorage` (navigation privée).
+Format versionné avec somme de contrôle, double emplacement (principal + secours), migrations entre versions, validation stricte, et repli sur une partie neuve si tout est illisible. Fonctionne même sans `localStorage` (navigation privée). Stockage plein : le secours est sacrifié pour garder la progression la plus récente, et le joueur est prévenu. Une sauvegarde venue d'une version plus récente du jeu est mise de côté (`kevphare.save.future`) au lieu d'être écrasée.
 
 ### Performance mobile
 
-Plateau en canvas avec pièces pré-dessinées en cache (un `drawImage` par pièce), particules en pool fixe, densité de pixels plafonnée à 2, décors en SVG léger, ~35 ko de JavaScript compressé ; les illustrations se chargent seulement quand leur quartier s'affiche.
+Plateau en canvas avec pièces pré-dessinées en cache (un `drawImage` par pièce), aucune allocation par image, pas de redessin quand rien ne bouge, boucle d'animation coupée quand l'onglet est caché, particules en pool fixe, densité de pixels plafonnée à 2, décors en SVG léger, ~35 ko de JavaScript compressé ; les illustrations se chargent seulement quand leur quartier s'affiche.
 
 ## Architecture
 
@@ -65,6 +65,8 @@ npm install
 npm run dev        # http://localhost:5173
 npm run ci         # tous les garde-fous
 ```
+
+Sur une machine partagée, `E2E_PORT=5871 npm run test:e2e` lance la prévisualisation sur un autre port (et ne réutilise jamais un serveur déjà ouvert sur ce port) ; `PW_CHROMIUM=/chemin/vers/chrome` choisit le navigateur.
 
 Paramètres d'URL utiles : `?reset` (nouvelle partie), `?seed=123` (graine fixe), `?fast` (animations instantanées).
 

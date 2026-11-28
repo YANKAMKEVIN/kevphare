@@ -29,7 +29,7 @@ jobs:
       - run: npm run test:cov
 
   bot:
-    name: Le bot termine les 36 niveaux
+    name: Le bot termine les 36 niveaux et la campagne
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -39,7 +39,7 @@ jobs:
       - run: npm run test:bot
 
   e2e:
-    name: Parcours complet dans le navigateur
+    name: Parcours complet dans le navigateur (téléphone + bureau)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
