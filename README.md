@@ -17,6 +17,8 @@ Maëlle revient sur l'île de son enfance : depuis que le vieux phare s'est éte
 - **Feu d'artifice final** : chaque coup restant devient une fusée qui rapporte des points.
 - **Illustrations peintes** façon papier découpé (décors abîmés puis restaurés, portraits, écran titre), générées pour le jeu dans `art/` puis optimisées (~2 Mo au total, chargées à la demande), avec un repli entièrement dessiné par le code si une image manque.
 - Musique et sons **synthétisés en direct** (aucun fichier audio), mouvements réduits, jeu au doigt (glisser ou toucher-toucher) et à la souris.
+- **Jouable entièrement au clavier** : flèches pour déplacer le curseur sur le plateau, Entrée ou Espace pour prendre une pièce puis une flèche pour l'échanger, Échap ou P pour la pause ; dialogues lus à l'Entrée, fenêtres qui gardent le focus et se ferment à Échap.
+- **Téléphone couché** : titre, île, plateau et fenêtres réorganisés pour 360 px de haut (les fenêtres trop hautes défilent).
 
 ## Qualité
 
@@ -27,6 +29,8 @@ Maëlle revient sur l'île de son enfance : depuis que le vieux phare s'est éte
 | Tests unitaires + couverture minimale (moteur, sauvegarde, progression, données, bot), dont des parties aléatoires sur les 36 niveaux qui vérifient après chaque coup que la grille reste pleine, stable et jouable | `npm run test:cov` |
 | **Le bot termine chacun des 36 niveaux** sur des graines jamais vues (≥ 70 % de victoires), puis **toute la campagne** (36 niveaux + 20 rénovations) avec les vraies règles de progression | `npm run test:bot` |
 | **Parcours complet automatisé** dans Chromium en viewport de téléphone : 36 niveaux + 20 rénovations jusqu'à la fin, via la vraie interface ; plus les écrans, le tactile réel, la pause, l'onglet caché et le stockage indisponible ou plein, sur téléphone et sur bureau | `npm run test:e2e` |
+| **Clavier et téléphone couché** : partie jouée au clavier du titre au premier coup, focus gardé dans les fenêtres et dialogues, Échap ; tous les boutons atteignables en paysage | `npm run test:e2e` |
+| **Comparaison pixel à pixel** du plateau peint (canvas seul, sans police) avec une image de référence, téléphone et bureau (`npx playwright test visual --update-snapshots` après un changement voulu) | `npm run test:e2e` |
 | **Captures de référence** des écrans principaux (titre, dialogue, île, intro, plateau, pause, résultat) sur téléphone et bureau, avec contrôle que chaque écran est bien peint ; artefact `captures` de la CI, copie téléphone dans [`docs/captures/`](docs/captures/) | `npm run test:e2e` |
 
 La CI GitHub Actions lance tout cela à chaque push et **bloque la publication** sur GitHub Pages si un seul garde-fou échoue.
