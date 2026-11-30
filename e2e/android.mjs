@@ -102,7 +102,13 @@ try {
   await ouvrir(page, '[data-testid=play-next]', 'présentation du niveau 1 au toucher', fenetre, '[data-testid=intro-play]');
   await retourVers(page, 'retour sur la présentation du niveau : elle se ferme', auCalme, 'home');
   await ouvrir(page, '[data-testid=play-next]', 'présentation du niveau 1, de nouveau', fenetre, '[data-testid=intro-play]');
-  await tapOn(page, '.modal:not(.out) [data-testid=intro-play]');
+  // « Jouer » : recommencé seulement si la présentation est encore là (toucher avalé par l'émulateur lent).
+  for (let essai = 1; essai <= 3; essai++) {
+    await tapOn(page, '.modal:not(.out) [data-testid=intro-play]');
+    if (await page.waitForFunction(ecran, 'play', { timeout: 8000 }).then(() => true, () => false)) break;
+    if (!(await page.evaluate(() => !!document.querySelector('.modal:not(.out) [data-testid=intro-play]')))) break;
+    console.log(`      essai ${essai} : le niveau ne s'ouvre pas encore`);
+  }
   if (!(await until(page, 'niveau 1 ouvert', ecran, 15000, 'play'))) throw new Error("le niveau ne s'est pas ouvert");
   await passerDialogues(page);
   await until(page, 'plateau au repos', () => !document.querySelector('.modal:not(.out)') && !document.querySelector('.dialogue:not(.out)') && !window.__kevphare.busy(), 15000);
