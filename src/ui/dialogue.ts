@@ -2,9 +2,11 @@ import { paintedImg, portraitUrl } from '../art/images';
 import { portraitSvg } from '../art/portraits';
 import { CHARACTERS, type Line } from '../data/story';
 import { h } from './dom';
+import { holdFocus } from './focus';
 
 /**
  * Affiche une suite de répliques. Toucher : termine la ligne en cours, puis passe à la suivante.
+ * Au clavier : Entrée, Espace ou flèche droite/bas font de même (le focus est sur la bulle).
  * `instant` : texte affiché d'un coup (tests automatisés, mouvements réduits).
  */
 export function playDialogue(root: HTMLElement, lines: readonly Line[], opts: { instant: boolean; onLine?: () => void }): Promise<void> {
@@ -21,7 +23,7 @@ export function playDialogue(root: HTMLElement, lines: readonly Line[], opts: { 
     const text = h('p', { class: 'dlg-text', 'aria-live': 'polite' });
     const next = h('div', { class: 'dlg-next', 'aria-hidden': 'true' }, '▾');
     const skip = h('button', { class: 'dlg-skip', type: 'button', 'data-testid': 'dlg-skip' }, 'Passer');
-    const box = h('div', { class: 'dlg-box' }, h('div', { class: 'dlg-head' }, portrait), h('div', { class: 'dlg-id' }, name, role), text, next);
+    const box = h('div', { class: 'dlg-box', tabindex: 0, 'aria-keyshortcuts': 'Enter Space', 'data-testid': 'dlg-box' }, h('div', { class: 'dlg-head' }, portrait), h('div', { class: 'dlg-id' }, name, role), text, next);
     const wrap = h('div', { class: 'dialogue', role: 'dialog', 'aria-label': 'Dialogue', 'data-testid': 'dialogue' }, skip, box);
 
     const show = () => {
@@ -49,8 +51,10 @@ export function playDialogue(root: HTMLElement, lines: readonly Line[], opts: { 
         if (n >= line.text.length) window.clearInterval(typing);
       }, 22);
     };
+    let release: () => void = () => undefined;
     const finish = () => {
       window.clearInterval(typing);
+      release();
       if (opts.instant) wrap.remove();
       else {
         wrap.classList.add('out');
@@ -58,7 +62,7 @@ export function playDialogue(root: HTMLElement, lines: readonly Line[], opts: { 
       }
       resolve();
     };
-    box.addEventListener('click', () => {
+    const advance = () => {
       const line = lines[i] as Line;
       if (text.textContent !== line.text) {
         window.clearInterval(typing);
@@ -68,12 +72,19 @@ export function playDialogue(root: HTMLElement, lines: readonly Line[], opts: { 
       i++;
       if (i >= lines.length) finish();
       else show();
+    };
+    box.addEventListener('click', advance);
+    box.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'ArrowRight' && e.key !== 'ArrowDown') return;
+      e.preventDefault();
+      if (!e.repeat) advance();
     });
     skip.addEventListener('click', (e) => {
       e.stopPropagation();
       finish();
     });
     root.append(wrap);
+    release = holdFocus(wrap, { initial: box });
     show();
   });
 }
