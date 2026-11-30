@@ -1,4 +1,4 @@
-import { sceneLayers } from '../art/images';
+import { flatBackdrop, sceneLayers } from '../art/images';
 import { sceneSvg } from '../art/scenes';
 import { Sound } from '../audio/sound';
 import { hashSeed } from '../core/rng';
@@ -91,6 +91,21 @@ export class App {
     this.screen.dataset.current = el.dataset.screen ?? '';
     if (lost && !holdingFocus()) focusScreen(this.screen);
     this.shown = true;
+  }
+
+  /** Écran affiché (title, home, play, ending). */
+  get screenName(): string {
+    return this.screen.dataset.current ?? '';
+  }
+
+  /** Appli Android : l'appli passe derrière (niveau en pause, son coupé) ou revient au premier plan. */
+  sleep(hidden: boolean): void {
+    if (!hidden) {
+      this.sound.resume();
+      return;
+    }
+    if (!holdingFocus()) this.session?.requestPause();
+    this.sound.suspend();
   }
 
   start(): void {
@@ -199,10 +214,13 @@ export class App {
     this.save = { ...this.save, attempts: { ...this.save.attempts, [String(id)]: (this.save.attempts[String(id)] ?? 0) + 1 } };
     this.persist();
     this.session?.destroy();
+    const progress = tasksOf(level.chapter).filter((t) => this.save.tasks.includes(t.id)).length / tasksOf(level.chapter).length;
+    // Appli Android : décor aplati dans un canvas, sans filtre recalculé à chaque image.
+    const natif = document.documentElement.classList.contains('natif');
     const session = new Session(level, this.levelSeed(id), this.sound, {
       speed: this.opts.fast ? 0 : this.save.settings.reducedMotion ? 0.6 : 1,
       backdrop: sceneSvg(level.chapter, this.save.tasks),
-      backdropLayers: sceneLayers(level.chapter, tasksOf(level.chapter).filter((t) => this.save.tasks.includes(t.id)).length / tasksOf(level.chapter).length),
+      backdropLayers: natif ? [flatBackdrop(level.chapter, progress)] : sceneLayers(level.chapter, progress),
       onEnd: (r) => void this.levelEnded(id, r),
       onPause: () => void this.pause(id),
     });

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Île Lumière</string>
+    <string name="title_activity_main">Île Lumière</string>
+    <string name="package_name">dev.kevin.kevphare</string>
+    <string name="custom_url_scheme">dev.kevin.kevphare</string>
+</resources>

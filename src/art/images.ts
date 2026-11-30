@@ -45,3 +45,36 @@ export function sceneLayers(chapter: number, progress: number): HTMLElement[] {
   b.style.opacity = p >= 1 ? '1' : '0';
   return [a, b];
 }
+
+/**
+ * Appli Android : le même décor de niveau aplati une fois pour toutes dans un canvas (flou et
+ * couleurs déjà appliqués). Les filtres CSS d'un calque plein écran sont recalculés à chaque
+ * image par le compositeur, ce que les téléphones modestes (et le rendu logiciel) paient cher.
+ */
+export function flatBackdrop(chapter: number, progress: number, onReady: () => void = () => {}): HTMLCanvasElement {
+  const { ruin, restored } = sceneImages(chapter);
+  const p = Math.max(0, Math.min(1, progress));
+  const done = p >= 1;
+  const canvas = document.createElement('canvas');
+  canvas.className = 'paint paint-flat';
+  const img = new Image();
+  img.decoding = 'async';
+  img.addEventListener('load', () => {
+    const w = Math.max(1, Math.round(canvas.clientWidth || innerWidth));
+    const hgt = Math.max(1, Math.round(canvas.clientHeight || innerHeight));
+    canvas.width = w;
+    canvas.height = hgt;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    // Recadrage « cover », agrandi de 6 % comme le décor du navigateur.
+    const s = Math.max(w / img.naturalWidth, hgt / img.naturalHeight) * (done ? 1.06 : 1);
+    const dw = img.naturalWidth * s;
+    const dh = img.naturalHeight * s;
+    ctx.filter = done ? 'blur(3px) saturate(.9)' : `saturate(${(0.5 + 0.5 * p).toFixed(2)}) brightness(${(0.78 + 0.22 * p).toFixed(2)})`;
+    ctx.drawImage(img, (w - dw) / 2, (hgt - dh) / 2, dw, dh);
+    onReady();
+  }, { once: true });
+  img.addEventListener('error', () => canvas.remove(), { once: true });
+  img.src = done ? restored : ruin;
+  return canvas;
+}

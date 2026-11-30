@@ -30,6 +30,7 @@ export class Session {
   private hintTimer = 0;
   private detach: () => void;
   private resizeObs: ResizeObserver;
+  private layoutFrame = 0;
 
   constructor(
     level: PlayableLevel,
@@ -38,11 +39,7 @@ export class Session {
     private readonly opts: { speed: number; backdrop: string; backdropLayers: HTMLElement[]; onEnd: (r: SessionEnd) => void; onPause: () => void },
   ) {
     this.game = new Game(level, seed);
-    // Pas de pause une fois les objectifs atteints ou les coups épuisés : sinon « Quitter »
-    // pendant le feu d'artifice perdait la victoire, et le résultat s'ouvrait par-dessus la pause.
-    const pause = () => {
-      if (!this.ended && !this.destroyed && this.game.status === 'playing') opts.onPause();
-    };
+    const pause = () => this.requestPause();
     const canvas = h('canvas', {
       class: 'board',
       'data-testid': 'board',
@@ -65,7 +62,12 @@ export class Session {
       detachPointer();
       detachKeys();
     };
-    this.resizeObs = new ResizeObserver(() => this.layout(stage));
+    // Mise en page à l'image suivante : redimensionner le plateau dans le rappel même relançait
+    // l'observateur (« ResizeObserver loop limit exceeded » en tournant le téléphone).
+    this.resizeObs = new ResizeObserver(() => {
+      cancelAnimationFrame(this.layoutFrame);
+      this.layoutFrame = requestAnimationFrame(() => this.layout(stage));
+    });
     this.resizeObs.observe(stage);
   }
 
@@ -79,6 +81,20 @@ export class Session {
   start(): void {
     this.view.start();
     this.resetHint();
+  }
+
+  /** Le niveau est en cours (ni gagné, ni perdu, ni quitté) : la pause est possible. */
+  get canPause(): boolean {
+    return !this.ended && !this.destroyed && this.game.status === 'playing';
+  }
+
+  /**
+   * Ouvre la pause (bouton du HUD, Échap, P, bouton retour d'Android) si le niveau est en cours.
+   * Pas de pause une fois les objectifs atteints ou les coups épuisés : sinon « Quitter »
+   * pendant le feu d'artifice perdait la victoire, et le résultat s'ouvrait par-dessus la pause.
+   */
+  requestPause(): void {
+    if (this.canPause) this.opts.onPause();
   }
 
   get isBusy(): boolean {
@@ -165,6 +181,7 @@ export class Session {
     window.clearTimeout(this.hintTimer);
     this.detach();
     this.resizeObs.disconnect();
+    cancelAnimationFrame(this.layoutFrame);
     this.view.stop();
     this.el.remove();
   }

@@ -15,8 +15,8 @@
   --gold-text: #7a4a0e;
   --radius: 20px;
   --shadow: 0 10px 30px rgba(2, 8, 16, 0.45);
-  --display: 'Fraunces', Georgia, 'Times New Roman', serif;
-  --ui: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --display: 'Fraunces Variable', 'Fraunces', Georgia, 'Times New Roman', serif;
+  --ui: 'Nunito Variable', 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
   color-scheme: dark;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -271,4 +271,22 @@ button:disabled { cursor: default; }
   .play .hud-goals { justify-content: center; }
   .stars-row.big { font-size: 40px; }
   .level-grid { max-height: none; }
+  .modal { padding: 26px 16px 10px; }
+  .modal-card.pause { width: min(620px, 100%); display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; align-items: center; padding: 36px 18px 16px; }
+  .modal-card.pause .settings { margin: 0; }
+  .modal-card.pause .col { margin-top: 0; }
 }
+
+/* Appli Android : le décor derrière le plateau reste fixe pendant un niveau (ses vagues, nuages
+   et faisceaux animés en fusion « screen » coûtaient des images par seconde aux petits téléphones). */
+.natif .play-backdrop *, .natif .play-backdrop *::before, .natif .play-backdrop *::after { animation-play-state: paused !important; }
+/* L'ombre portée du plateau est un flou recalculé à chaque image tant que les pièces spéciales
+   scintillent : sans carte graphique (rendu logiciel des petits téléphones), c'était l'essentiel
+   du coût d'une image. */
+.natif .board { filter: none; }
+/* Appli Android : décor de niveau aplati dans un canvas (flou déjà appliqué) ; le repli SVG flouté
+   n'est plus dessiné tant que l'illustration est là, et les fenêtres n'ont plus de flou d'arrière-plan
+   (filtres plein écran recalculés à chaque image par le compositeur). */
+.natif .play-backdrop:has(.paint-flat) svg { display: none; }
+.natif .play-backdrop svg { filter: none; }
+.natif .modal { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(3, 9, 16, .8); }

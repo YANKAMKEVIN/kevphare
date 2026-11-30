@@ -1,0 +1,15 @@
+{
+  "appId": "dev.kevin.kevphare",
+  "appName": "Île Lumière",
+  "webDir": "dist",
+  "backgroundColor": "#0b1826",
+  "loggingBehavior": "debug",
+  "android": {
+    "backgroundColor": "#0b1826",
+    "allowMixedContent": false,
+    "captureInput": false
+  },
+  "plugins": {
+    "SystemBars": { "insetsHandling": "disable", "hidden": true }
+  }
+}
