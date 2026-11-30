@@ -30,6 +30,7 @@ export class Session {
   private hintTimer = 0;
   private detach: () => void;
   private resizeObs: ResizeObserver;
+  private layoutFrame = 0;
 
   constructor(
     level: PlayableLevel,
@@ -61,7 +62,12 @@ export class Session {
       detachPointer();
       detachKeys();
     };
-    this.resizeObs = new ResizeObserver(() => this.layout(stage));
+    // Mise en page à l'image suivante : redimensionner le plateau dans le rappel même relançait
+    // l'observateur (« ResizeObserver loop limit exceeded » en tournant le téléphone).
+    this.resizeObs = new ResizeObserver(() => {
+      cancelAnimationFrame(this.layoutFrame);
+      this.layoutFrame = requestAnimationFrame(() => this.layout(stage));
+    });
     this.resizeObs.observe(stage);
   }
 
@@ -175,6 +181,7 @@ export class Session {
     window.clearTimeout(this.hintTimer);
     this.detach();
     this.resizeObs.disconnect();
+    cancelAnimationFrame(this.layoutFrame);
     this.view.stop();
     this.el.remove();
   }
