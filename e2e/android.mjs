@@ -123,7 +123,21 @@ try {
   await until(page, 'plateau au repos', () => !window.__kevphare.busy(), 20000);
 
   const fps = await measureFps(page);
-  check(fps >= MIN_FPS, `cadence en jeu : ${fps.toFixed(0)} images/s (minimum ${MIN_FPS} sur l'émulateur sans carte graphique)`);
+  if (!check(fps >= MIN_FPS, `cadence en jeu : ${fps.toFixed(0)} images/s (minimum ${MIN_FPS} sur l'émulateur sans carte graphique)`)) {
+    // Diagnostic : temps de calcul par image, puis cadence en masquant tour à tour chaque couche.
+    const js = await page.evaluate(() => new Promise((res) => {
+      const t = [];
+      let n = 0;
+      const f = () => { const a = performance.now(); queueMicrotask(() => t.push(performance.now() - a)); if (++n < 6) requestAnimationFrame(f); else res({ dpr: devicePixelRatio, w: innerWidth, h: innerHeight, canvas: [...document.querySelectorAll('canvas')].map((c) => `${c.className}:${c.width}x${c.height}`), anims: document.getAnimations().filter((x) => x.playState === 'running').length }); };
+      requestAnimationFrame(f);
+    }));
+    console.log(`      diagnostic : ${JSON.stringify(js)}`);
+    for (const sel of ['.play-backdrop', '.board', '.hud', '.screen > :not(.play-backdrop):not(.board)']) {
+      await page.evaluate((s) => document.querySelectorAll(s).forEach((e) => (e.style.visibility = 'hidden')), sel);
+      console.log(`      sans ${sel} : ${(await measureFps(page)).toFixed(1)} images/s`);
+      await page.evaluate((s) => document.querySelectorAll(s).forEach((e) => (e.style.visibility = '')), sel);
+    }
+  }
 
   // Bouton retour en plein niveau : pause (l'appli ne se ferme pas) ; une deuxième fois : on rejoue.
   await retourVers(page, "retour en plein niveau : pause (l'appli ne se ferme pas)", fenetre, '[data-testid=pause-resume]');
