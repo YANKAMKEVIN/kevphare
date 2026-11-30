@@ -38,13 +38,35 @@ async function ouvrir(page, sel, libelle, fn, arg) {
   await diag(libelle);
 }
 
-/** Passe les dialogues de l'histoire au doigt (bouton « Passer »). */
+const PASSER = '.dialogue:not(.out) [data-testid=dlg-skip]';
+
+/** Passe les dialogues de l'histoire au doigt (bouton « Passer »). Après chaque toucher, on
+ * attend que le dialogue se ferme : sur l'émulateur lent, un toucher peut être traité en retard,
+ * et le bouton disparaître juste avant le toucher suivant (ce n'est pas un échec). */
 async function passerDialogues(page) {
+  const present = () => page.evaluate((s) => !!document.querySelector(s), PASSER);
   for (let i = 0; i < 6; i++) {
-    await sleep(600);
-    if (!(await page.evaluate(() => !!document.querySelector('.dialogue:not(.out) [data-testid=dlg-skip]')))) return;
-    await tapOn(page, '.dialogue:not(.out) [data-testid=dlg-skip]');
+    // Lecture directe d'abord ; sinon un dialogue peut encore s'ouvrir (enchaîné après un écran) :
+    // on le guette un moment (sondage à intervalle fixe : les images de l'émulateur sont rares).
+    const la = (await present()) || (await page.waitForFunction((s) => !!document.querySelector(s), PASSER, { timeout: 3000, polling: 200 }).then(() => true, () => false));
+    if (!la) return;
+    await tapOn(page, PASSER, { siPresent: true });
+    if (!(await page.waitForFunction((s) => !document.querySelector(s), PASSER, { timeout: 6000, polling: 200 }).then(() => true, () => false))) {
+      console.log(`      essai ${i + 1} : le dialogue est encore ouvert`);
+    }
   }
+}
+
+/** « Jouer » au titre, recommencé (3 fois au plus) tant que l'écran titre est encore là : sur
+ * l'émulateur lent, le toucher est parfois avalé. Puis attente de l'état voulu. */
+async function jouerDepuisTitre(page, libelle, fn, ms) {
+  for (let essai = 1; essai <= 3; essai++) {
+    await tapOn(page, '[data-testid=title-play]');
+    if (await page.waitForFunction(fn, null, { timeout: 8000, polling: 200 }).then(() => true, () => false)) return true;
+    if (!(await page.evaluate(() => document.querySelector('#screen')?.dataset.current === 'title' && !!document.querySelector('[data-testid=title-play]')))) break;
+    console.log(`      essai ${essai} : ${libelle} pas encore là, l'écran titre est toujours affiché`);
+  }
+  return until(page, libelle, fn, ms);
 }
 
 // Journal d'Android en continu dans un fichier : il reste lisible même si l'émulateur s'arrête net.
@@ -80,8 +102,7 @@ try {
   await retourVers(page, 'retour sur les réglages : la fenêtre se ferme (on reste au titre)', auCalme, 'title');
 
   // Arrivée sur l'île : le dialogue de l'histoire ne se ferme pas au retour (on ne rate pas l'histoire).
-  await tapOn(page, '[data-testid=title-play]');
-  await until(page, "dialogue d'arrivée sur l'île", () => !!document.querySelector('.dialogue:not(.out)'), 10000);
+  await jouerDepuisTitre(page, "dialogue d'arrivée sur l'île", () => !!document.querySelector('.dialogue:not(.out)'), 10000);
   await shot('2-dialogue');
   await back();
   await sleep(1200);
@@ -92,8 +113,7 @@ try {
 
   // Retour sur l'île : écran titre ; « Jouer » ramène sur l'île sans rejouer le dialogue.
   await retourVers(page, "retour sur l'île : écran titre", ecran, 'title');
-  await tapOn(page, '[data-testid=title-play]');
-  await until(page, "de nouveau sur l'île", ecran, 8000, 'home');
+  await jouerDepuisTitre(page, "de nouveau sur l'île", () => document.querySelector('#screen')?.dataset.current === 'home', 8000);
   await passerDialogues(page);
 
   // Carte des niveaux et présentation du niveau : le retour les referme.
