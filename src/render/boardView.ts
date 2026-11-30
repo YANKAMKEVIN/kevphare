@@ -2,7 +2,7 @@ import { TILE_TONES } from '../art/palette';
 import type { Board } from '../core/board';
 import type { ClearEvent, ConvertEvent, FallEvent, GameEvent, ShuffleEvent, SwapEvent } from '../core/events';
 import type { Move, Pos, Special } from '../core/types';
-import { BoardAtlas, renderBoardBackground } from './boardArt';
+import { BoardAtlas, drawCursor, drawSelection, renderBoardBackground } from './boardArt';
 import { Fx } from './fx';
 import { FrameLoop } from './loop';
 import { TileAtlas } from './tileArt';
@@ -52,6 +52,7 @@ export class BoardView {
     if (this.needsDraw()) this.draw();
   });
   private sel: Pos | null = null;
+  private cur: Pos | null = null;
   private hintMove: Move | null = null;
   onSfx: (s: Sfx, cascade?: number) => void = () => undefined;
 
@@ -69,6 +70,16 @@ export class BoardView {
 
   set selected(p: Pos | null) {
     this.sel = p;
+    this.dirty = true;
+  }
+
+  /** Curseur du clavier (null quand on joue au doigt ou à la souris). */
+  get cursor(): Pos | null {
+    return this.cur;
+  }
+
+  set cursor(p: Pos | null) {
+    this.cur = p;
     this.dirty = true;
   }
 
@@ -353,12 +364,7 @@ export class BoardView {
       const crate = this.crate[i] ?? 0;
       if (crate > 0) ctx.drawImage(this.art.crate[Math.min(2, crate) - 1] as HTMLCanvasElement, x, y, c, c);
     }
-    if (this.sel) {
-      ctx.fillStyle = 'rgba(255, 220, 140, 0.28)';
-      ctx.beginPath();
-      ctx.roundRect(this.ox + this.sel.x * c, this.oy + this.sel.y * c, c, c, c * 0.2);
-      ctx.fill();
-    }
+    if (this.sel) drawSelection(ctx, this.ox + this.sel.x * c, this.oy + this.sel.y * c, c);
     const hintOn = this.hint ? Math.sin(this.time * 6) * 0.5 + 0.5 : 0;
     ctx.save();
     ctx.beginPath();
@@ -384,6 +390,7 @@ export class BoardView {
     for (let i = 0; i < b.cells.length; i++) {
       if ((this.net[i] ?? 0) > 0) ctx.drawImage(this.art.net, this.ox + (i % b.w) * c, this.oy + Math.floor(i / b.w) * c, c, c);
     }
+    if (this.cur) drawCursor(ctx, this.ox + this.cur.x * c, this.oy + this.cur.y * c, c);
     this.fx.draw(ctx, this.cssW, this.cssH, c);
   }
 }

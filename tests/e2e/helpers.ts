@@ -12,6 +12,8 @@ declare global {
       botMoveEnds: () => boolean;
       setSpeed: (v: number) => void;
       validMove: () => { a: { x: number; y: number }; b: { x: number; y: number } } | null;
+      validCells: () => { a: { x: number; y: number }; b: { x: number; y: number } } | null;
+      cursor: () => { x: number; y: number } | null;
     };
   }
 }

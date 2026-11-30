@@ -212,3 +212,22 @@ export function renderBoardBackground(b: Board, art: BoardAtlas, width: number, 
   }
   return cv;
 }
+
+/** Pièce prise (doigt, souris ou clavier) : halo doré sous la pièce. */
+export function drawSelection(ctx: Ctx, x: number, y: number, c: number): void {
+  ctx.fillStyle = 'rgba(255, 220, 140, 0.28)';
+  roundRect(ctx, x, y, c, c, c * 0.2);
+  ctx.fill();
+}
+
+/** Curseur clavier : double contour (sombre puis lanterne) lisible sur toutes les pièces. */
+export function drawCursor(ctx: Ctx, x: number, y: number, c: number): void {
+  const w = Math.max(2, c * 0.06);
+  ctx.lineWidth = w * 2;
+  ctx.strokeStyle = 'rgba(7, 21, 36, 0.85)';
+  roundRect(ctx, x + w, y + w, c - w * 2, c - w * 2, c * 0.18);
+  ctx.stroke();
+  ctx.lineWidth = w;
+  ctx.strokeStyle = '#ffc35c';
+  ctx.stroke();
+}

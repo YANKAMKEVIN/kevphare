@@ -7,6 +7,7 @@ import type { Pos } from '../core/types';
 import type { Sound } from '../audio/sound';
 import { BoardView } from '../render/boardView';
 import { attachInput } from '../render/input';
+import { attachKeyboard } from '../render/keyboard';
 import { h } from '../ui/dom';
 import { Hud } from '../ui/hud';
 
@@ -37,19 +38,33 @@ export class Session {
     private readonly opts: { speed: number; backdrop: string; backdropLayers: HTMLElement[]; onEnd: (r: SessionEnd) => void; onPause: () => void },
   ) {
     this.game = new Game(level, seed);
-    const canvas = h('canvas', { class: 'board', 'data-testid': 'board', 'aria-label': 'Plateau de jeu' });
-    const stage = h('div', { class: 'stage' }, canvas);
     // Pas de pause une fois les objectifs atteints ou les coups épuisés : sinon « Quitter »
     // pendant le feu d'artifice perdait la victoire, et le résultat s'ouvrait par-dessus la pause.
-    this.hud = new Hud(this.game, () => {
+    const pause = () => {
       if (!this.ended && !this.destroyed && this.game.status === 'playing') opts.onPause();
+    };
+    const canvas = h('canvas', {
+      class: 'board',
+      'data-testid': 'board',
+      'data-autofocus': true,
+      tabindex: 0,
+      role: 'application',
+      'aria-roledescription': 'plateau',
+      'aria-label': 'Plateau de jeu. Flèches : déplacer le curseur. Entrée ou Espace : prendre une pièce, puis une flèche pour l’échanger. Échap ou P : pause.',
     });
+    const stage = h('div', { class: 'stage' }, canvas);
+    this.hud = new Hud(this.game, pause);
     this.el = h('section', { class: 'screen play', 'data-screen': 'play' }, h('div', { class: 'play-backdrop', 'aria-hidden': 'true', html: opts.backdrop }, ...opts.backdropLayers), this.hud.el, stage);
     this.view = new BoardView(canvas, this.game.board);
     this.view.speed = opts.speed;
     this.view.onSfx = (s, c) => sound.sfx(s, c);
     this.view.sync();
-    this.detach = attachInput(this.view, (a, b) => void this.trySwap(a, b), () => this.resetHint());
+    const detachPointer = attachInput(this.view, (a, b) => void this.trySwap(a, b), () => this.resetHint());
+    const detachKeys = attachKeyboard(this.view, (a, b) => void this.trySwap(a, b), pause, () => this.resetHint());
+    this.detach = () => {
+      detachPointer();
+      detachKeys();
+    };
     this.resizeObs = new ResizeObserver(() => this.layout(stage));
     this.resizeObs.observe(stage);
   }

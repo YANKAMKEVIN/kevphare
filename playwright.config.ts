@@ -15,11 +15,11 @@ export default defineConfig({
     trace: 'off',
     launchOptions: executablePath ? { executablePath } : {},
   },
-  webServer: { command: `npx vite preview --port ${port} --strictPort`, url: `http://localhost:${port}`, reuseExistingServer: !process.env.CI && !process.env.E2E_PORT, timeout: 60_000 },
+  webServer: { command: `npx vite preview --port ${port} --strictPort`, url: `http://localhost:${port}`, reuseExistingServer: false, timeout: 60_000 },
   projects: [
     // Le parcours complet et tous les écrans, en viewport de téléphone tactile.
     { name: 'mobile', use: { ...devices['Pixel 7'], deviceScaleFactor: 1 } },
     // Les mêmes écrans (hors parcours complet, déjà couvert) à la souris sur grand écran.
-    { name: 'desktop', use: { ...devices['Desktop Chrome'] }, testIgnore: [/full-run/, /touch/] },
+    { name: 'desktop', use: { ...devices['Desktop Chrome'] }, testIgnore: [/full-run/, /touch/, /landscape/] },
   ],
 });

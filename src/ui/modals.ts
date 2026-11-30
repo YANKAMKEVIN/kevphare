@@ -4,18 +4,37 @@ import { LEVEL_COUNT } from '../data/levels';
 import type { SaveData, Settings } from '../save/schema';
 import { isLevelUnlocked } from '../meta/progress';
 import { h } from './dom';
+import { holdFocus } from './focus';
 import { goalIcon, goalLabel } from './icons';
 
 /** Fenêtres modales : présentation d'un niveau, résultat, pause, réglages, carte des niveaux. */
 
-export function modal(root: HTMLElement, cls: string, ...content: (Node | string)[]): { el: HTMLElement; close: () => void } {
+let modalCount = 0;
+
+/**
+ * Ouvre une fenêtre. Le contenu est donné d'un bloc pour que le focus puisse entrer dans la fenêtre
+ * dès son ouverture ; `onEscape` est l'action d'annulation (Échap), `initial` l'élément focalisé.
+ */
+export function modal(
+  root: HTMLElement,
+  cls: string,
+  content: (Node | string)[],
+  opts: { onEscape?: () => void; initial?: HTMLElement | null } = {},
+): { el: HTMLElement; close: () => void } {
   const card = h('div', { class: `modal-card ${cls}` }, ...content);
   const el = h('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true' }, card);
+  const ribbon = card.querySelector<HTMLElement>('.ribbon');
+  if (ribbon) {
+    ribbon.id = `modal-title-${++modalCount}`;
+    el.setAttribute('aria-labelledby', ribbon.id);
+  }
   root.append(el);
   requestAnimationFrame(() => el.classList.add('in'));
+  const release = holdFocus(el, opts);
   return {
     el,
     close: () => {
+      release();
       el.removeAttribute('data-testid');
       if (document.documentElement.classList.contains('fast')) {
         el.remove();
@@ -33,28 +52,24 @@ const btn = (label: string, cls: string, testid: string, onclick: () => void) =>
 
 export function levelIntro(root: HTMLElement, level: PlayableLevel, best: number): Promise<boolean> {
   return new Promise((resolve) => {
+    const finish = (go: boolean) => {
+      m.close();
+      resolve(go);
+    };
     const goals = level.goals.map((g) => h('li', { class: 'intro-goal' }, h('img', { src: goalIcon(g), alt: '', width: 44, height: 44 }), h('span', {}, goalLabel(g))));
     const m = modal(
       root,
       'intro',
-      h('div', { class: 'ribbon' }, `Niveau ${level.id}`),
-      h('div', { class: 'stars-row small' }, ...[1, 2, 3].map((i) => h('span', { class: i <= best ? 'on' : '' }, '★'))),
-      h('h3', {}, 'Objectifs'),
-      h('ul', { class: 'intro-goals' }, ...goals),
-      h('p', { class: 'intro-moves' }, h('b', {}, String(level.moves)), ' coups'),
-      level.tip ? h('p', { class: 'tip' }, level.tip) : '',
-      h(
-        'div',
-        { class: 'row' },
-        btn('Retour', 'ghost', 'intro-back', () => {
-          m.close();
-          resolve(false);
-        }),
-        btn('Jouer', 'primary', 'intro-play', () => {
-          m.close();
-          resolve(true);
-        }),
-      ),
+      [
+        h('div', { class: 'ribbon' }, `Niveau ${level.id}`),
+        h('div', { class: 'stars-row small', role: 'img', 'aria-label': `${best} étoile${best > 1 ? 's' : ''} sur 3` }, ...[1, 2, 3].map((i) => h('span', { class: i <= best ? 'on' : '', 'aria-hidden': 'true' }, '★'))),
+        h('h3', {}, 'Objectifs'),
+        h('ul', { class: 'intro-goals' }, ...goals),
+        h('p', { class: 'intro-moves' }, h('b', {}, String(level.moves)), ' coups'),
+        level.tip ? h('p', { class: 'tip' }, level.tip) : '',
+        h('div', { class: 'row' }, btn('Retour', 'ghost', 'intro-back', () => finish(false)), btn('Jouer', 'primary', 'intro-play', () => finish(true))),
+      ],
+      { onEscape: () => finish(false) },
     );
   });
 }
@@ -65,11 +80,11 @@ export function resultModal(
   onStar: (i: number) => void,
 ): Promise<'next' | 'retry' | 'home'> {
   return new Promise((resolve) => {
-    const done = (v: 'next' | 'retry' | 'home', m: { close: () => void }) => {
+    const done = (v: 'next' | 'retry' | 'home') => {
       m.close();
       resolve(v);
     };
-    const stars = h('div', { class: 'stars-row big' }, ...[0, 1, 2].map(() => h('span', {}, '★')));
+    const stars = h('div', { class: 'stars-row big', role: 'img', 'aria-label': `${r.stars} étoile${r.stars > 1 ? 's' : ''} sur 3` }, ...[0, 1, 2].map(() => h('span', { 'aria-hidden': 'true' }, '★')));
     const body: (Node | string)[] = r.won
       ? [h('div', { class: 'ribbon gold' }, 'Bravo !'), stars, h('p', { class: 'score-line' }, 'Score ', h('b', { 'data-testid': 'final-score' }, r.score.toLocaleString('fr-FR'))), r.newBest ? h('p', { class: 'best' }, 'Nouveau record !') : '']
       : [
@@ -77,15 +92,11 @@ export function resultModal(
           h('p', { class: 'lose-text' }, 'Il te manquait :'),
           h('ul', { class: 'intro-goals' }, ...r.goals.filter((g) => !g.complete).map((g) => h('li', { class: 'intro-goal' }, h('img', { src: goalIcon(g.goal), alt: '', width: 40, height: 40 }), h('span', {}, `encore ${g.target - g.done}`)))),
         ];
-    const m = modal(root, r.won ? 'result win' : 'result lose', ...body);
+    const row = r.won
+      ? h('div', { class: 'row' }, btn('Rejouer', 'ghost', 'result-retry', () => done('retry')), btn('Continuer', 'primary', 'result-next', () => done('next')))
+      : h('div', { class: 'row' }, btn('L’île', 'ghost', 'result-home', () => done('home')), btn('Réessayer', 'primary', 'result-retry', () => done('retry')));
+    const m = modal(root, r.won ? 'result win' : 'result lose', [...body, row]);
     m.el.dataset.testid = r.won ? 'result-win' : 'result-lose';
-    const row = h('div', { class: 'row' });
-    if (r.won) {
-      row.append(btn('Rejouer', 'ghost', 'result-retry', () => done('retry', m)), btn('Continuer', 'primary', 'result-next', () => done('next', m)));
-    } else {
-      row.append(btn('L’île', 'ghost', 'result-home', () => done('home', m)), btn('Réessayer', 'primary', 'result-retry', () => done('retry', m)));
-    }
-    (m.el.firstElementChild as HTMLElement).append(row);
     if (r.won) {
       [...stars.children].forEach((s, i) => {
         if (i < r.stars)
@@ -100,27 +111,25 @@ export function resultModal(
 
 export function pauseModal(root: HTMLElement, settings: Settings, onToggle: (k: keyof Settings) => void): Promise<'resume' | 'quit' | 'retry'> {
   return new Promise((resolve) => {
+    const done = (v: 'resume' | 'quit' | 'retry') => {
+      m.close();
+      resolve(v);
+    };
     const m = modal(
       root,
       'pause',
-      h('div', { class: 'ribbon' }, 'Pause'),
-      settingsList(settings, onToggle),
-      h(
-        'div',
-        { class: 'col' },
-        btn('Reprendre', 'primary', 'pause-resume', () => {
-          m.close();
-          resolve('resume');
-        }),
-        btn('Recommencer', 'ghost', 'pause-retry', () => {
-          m.close();
-          resolve('retry');
-        }),
-        btn('Quitter le niveau', 'ghost', 'pause-quit', () => {
-          m.close();
-          resolve('quit');
-        }),
-      ),
+      [
+        h('div', { class: 'ribbon' }, 'Pause'),
+        settingsList(settings, onToggle),
+        h(
+          'div',
+          { class: 'col' },
+          btn('Reprendre', 'primary', 'pause-resume', () => done('resume')),
+          btn('Recommencer', 'ghost', 'pause-retry', () => done('retry')),
+          btn('Quitter le niveau', 'ghost', 'pause-quit', () => done('quit')),
+        ),
+      ],
+      { onEscape: () => done('resume') },
     );
   });
 }
@@ -146,7 +155,7 @@ export function settingsModal(root: HTMLElement, settings: Settings, onToggle: (
     m.close();
     onReset();
   });
-  const m = modal(root, 'settings-card', h('div', { class: 'ribbon' }, 'Réglages'), settingsList(settings, onToggle), reset, btn('Fermer', 'primary', 'settings-close', () => m.close()));
+  const m = modal(root, 'settings-card', [h('div', { class: 'ribbon' }, 'Réglages'), settingsList(settings, onToggle), reset, btn('Fermer', 'primary', 'settings-close', () => m.close())], { onEscape: () => m.close() });
 }
 
 export function levelGrid(root: HTMLElement, save: SaveData, onPick: (id: number) => void): void {
@@ -172,7 +181,12 @@ export function levelGrid(root: HTMLElement, save: SaveData, onPick: (id: number
       ),
     );
   }
-  const m = modal(root, 'levels-card', h('div', { class: 'ribbon' }, 'Niveaux'), h('p', { class: 'tip' }, 'Rejoue un niveau pour décrocher plus d’étoiles.'), grid, btn('Fermer', 'primary', 'levels-close', () => m.close()));
+  // Le focus part du dernier niveau ouvert : c'est presque toujours celui que l'on veut rejouer.
+  const open = grid.querySelectorAll<HTMLElement>('.lvl:not([disabled])');
+  const m = modal(root, 'levels-card', [h('div', { class: 'ribbon' }, 'Niveaux'), h('p', { class: 'tip' }, 'Rejoue un niveau pour décrocher plus d’étoiles.'), grid, btn('Fermer', 'primary', 'levels-close', () => m.close())], {
+    onEscape: () => m.close(),
+    initial: open[open.length - 1] ?? null,
+  });
 }
 
 export function toast(root: HTMLElement, text: string): void {

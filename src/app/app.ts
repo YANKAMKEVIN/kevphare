@@ -9,6 +9,7 @@ import { freshSave, type SaveData, type Settings } from '../save/schema';
 import { type KeyValue, MemoryKV, SaveStore } from '../save/store';
 import { playDialogue } from '../ui/dialogue';
 import { clear, delay, h } from '../ui/dom';
+import { focusScreen, holdingFocus } from '../ui/focus';
 import { homeScreen, revealTask } from '../ui/home';
 import { levelGrid, levelIntro, pauseModal, resultModal, settingsModal, toast } from '../ui/modals';
 import { endingScreen, titleScreen } from '../ui/title';
@@ -40,6 +41,7 @@ export class App {
   private screen: HTMLElement;
   private overlay: HTMLElement;
   private viewChapter: number | null = null;
+  private shown = false;
 
   constructor(
     root: HTMLElement,
@@ -80,9 +82,15 @@ export class App {
   };
 
   private show(el: HTMLElement): void {
+    // Le focus clavier était dans l'ancien écran (ou nulle part) : il passe au nouvel écran au lieu de se perdre.
+    // Pas au tout premier écran : le bouton « Jouer » s'afficherait entouré avant le moindre geste.
+    const active = document.activeElement;
+    const lost = active && active !== document.body ? this.screen.contains(active) : this.shown;
     clear(this.screen);
     this.screen.append(el);
     this.screen.dataset.current = el.dataset.screen ?? '';
+    if (lost && !holdingFocus()) focusScreen(this.screen);
+    this.shown = true;
   }
 
   start(): void {

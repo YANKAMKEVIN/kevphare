@@ -20,6 +20,13 @@ export function installDebug(app: App): void {
       const m = s ? listMoves(s.game.board)[0] : undefined;
       return s && m ? { a: s.view.clientCenter(m.a.x, m.a.y), b: s.view.clientCenter(m.b.x, m.b.y) } : null;
     },
+    /** Coup valide en cases de la grille (jeu au clavier). */
+    validCells: () => {
+      const m = app.session ? listMoves(app.session.game.board)[0] : undefined;
+      return m ? { a: m.a, b: m.b } : null;
+    },
+    /** Curseur clavier du plateau (null quand on joue au doigt ou à la souris). */
+    cursor: () => app.session?.view.cursor ?? null,
     swap: async (ax: number, ay: number, bx: number, by: number) => (app.session ? app.session.trySwap({ x: ax, y: ay }, { x: bx, y: by }) : false),
   };
   (window as unknown as { __kevphare: typeof api }).__kevphare = api;

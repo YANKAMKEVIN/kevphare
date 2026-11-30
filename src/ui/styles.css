@@ -201,10 +201,11 @@ button:disabled { cursor: default; }
 @keyframes nudge { 50% { transform: translateY(3px); } }
 
 /* ── Fenêtres ── */
-.modal { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(3, 9, 16, .6); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); opacity: 0; transition: opacity .2s; }
+/* Fenêtre plus haute que l'écran (téléphone couché) : elle défile au lieu d'être coupée en haut et en bas. */
+.modal { position: absolute; inset: 0; display: flex; overflow-y: auto; overscroll-behavior: contain; padding: 30px 20px 20px; background: rgba(3, 9, 16, .6); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); opacity: 0; transition: opacity .2s; }
 .modal.in { opacity: 1; }
 .modal.out { opacity: 0; }
-.modal-card { position: relative; width: min(380px, 100%); padding: 44px 20px 20px; border-radius: 26px; text-align: center; color: var(--ink-2); background: linear-gradient(180deg, var(--paper), var(--paper-2)); box-shadow: 0 20px 50px rgba(0, 0, 0, .55), inset 0 2px 0 rgba(255, 255, 255, .8); transform: translateY(16px) scale(.96); transition: transform .3s cubic-bezier(.2, 1.3, .5, 1); }
+.modal-card { position: relative; flex-shrink: 0; margin: auto; width: min(380px, 100%); padding: 44px 20px 20px; border-radius: 26px; text-align: center; color: var(--ink-2); background: linear-gradient(180deg, var(--paper), var(--paper-2)); box-shadow: 0 20px 50px rgba(0, 0, 0, .55), inset 0 2px 0 rgba(255, 255, 255, .8); transform: translateY(16px) scale(.96); transition: transform .3s cubic-bezier(.2, 1.3, .5, 1); }
 .modal.in .modal-card { transform: none; }
 .ribbon { position: absolute; top: 0; left: 50%; transform: translate(-50%, -40%); padding: 10px 34px; font-family: var(--display); font-weight: 800; font-size: 22px; white-space: nowrap; color: #fff; background: linear-gradient(180deg, var(--lagoon-2), var(--lagoon)); clip-path: polygon(0 0, 100% 0, 94% 50%, 100% 100%, 0 100%, 6% 50%); filter: drop-shadow(0 3px 0 #1b5d66); }
 .ribbon.gold { color: #3a2006; background: linear-gradient(180deg, #ffe08f, var(--lantern-2)); }
@@ -252,3 +253,22 @@ button:disabled { cursor: default; }
 /* Mouvements réduits */
 .reduced *, .reduced *::before, .reduced *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition-duration: .001s !important; }
 @media (prefers-reduced-motion: reduce) { .scene .beams, .logo-phare .beam, .btn.pulse, .task.ready .task-btn { animation: none; } }
+
+/* ── Téléphone couché (peu de hauteur) : colonnes côte à côte au lieu d'une pile coupée ── */
+@media (orientation: landscape) and (max-height: 500px) {
+  .title-art { display: none; }
+  .logo { font-size: 46px; margin-top: auto; }
+  .title-actions { flex-direction: row; width: min(460px, 92%); margin: 8px 0 auto; }
+  .title-actions .btn { flex: 1; }
+  .credit { margin-bottom: 2%; }
+  .home { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px 12px; }
+  .home .topbar, .home .home-actions { grid-column: 1 / -1; }
+  .home .scene-card { align-self: start; max-height: 100%; }
+  .home .panel { padding: 10px 12px 8px; }
+  .home .btn.big { min-height: 48px; }
+  .play { flex-direction: row; align-items: stretch; }
+  .play > .hud { width: 190px; flex-shrink: 0; align-self: center; grid-template-columns: auto 1fr; grid-template-areas: 'pause level' 'moves moves' 'goals goals' 'score score'; }
+  .play .hud-goals { justify-content: center; }
+  .stars-row.big { font-size: 40px; }
+  .level-grid { max-height: none; }
+}
