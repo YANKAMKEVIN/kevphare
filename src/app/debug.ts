@@ -54,6 +54,12 @@ export function installDebug(app: App): void {
       for (let i = 0; i < a.length; i++) if (Math.abs((a[i] ?? 0) - (b[i] ?? 0)) > 2) n++;
       return n;
     },
+    /** Arrête ou relance la boucle d'images du plateau (mesures de cadence). */
+    loop: (on: boolean) => {
+      const v = app.session?.view;
+      if (v && on) v.start();
+      else v?.stop();
+    },
     swap: async (ax: number, ay: number, bx: number, by: number) => (app.session ? app.session.trySwap({ x: ax, y: ay }, { x: bx, y: by }) : false),
   };
   (window as unknown as { __kevphare: typeof api }).__kevphare = api;

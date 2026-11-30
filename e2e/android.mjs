@@ -123,6 +123,35 @@ try {
   await until(page, 'plateau au repos', () => !window.__kevphare.busy(), 20000);
 
   const fps = await measureFps(page);
+  // TEMPORAIRE : variantes du plateau, pour trouver ce qui coûte (retiré ensuite).
+  {
+    const info = await page.evaluate(() => ({ natif: document.documentElement.className + ' / ' + document.body.className, filter: getComputedStyle(document.querySelector('.board')).filter, rect: JSON.stringify(document.querySelector('.board').getBoundingClientRect()) }));
+    console.log(`      EXP info : ${JSON.stringify(info)}`);
+    console.log(`      EXP référence : ${(await measureFps(page)).toFixed(1)}`);
+    for (const css of ['will-change: transform', 'image-rendering: pixelated', 'filter: none; box-shadow: none', 'opacity: 0.99', 'contain: strict']) {
+      await page.evaluate((c) => document.querySelector('.board').setAttribute('style', document.querySelector('.board').getAttribute('style') + ';' + c), css);
+      console.log(`      EXP ${css} : ${(await measureFps(page)).toFixed(1)}`);
+      await page.evaluate((c) => document.querySelector('.board').setAttribute('style', document.querySelector('.board').getAttribute('style').replace(';' + c, '')), css);
+    }
+    await page.evaluate(() => window.__kevphare.loop(false));
+    console.log(`      EXP boucle du plateau arrêtée : ${(await measureFps(page)).toFixed(1)}`);
+    await page.evaluate(() => window.__kevphare.loop(true));
+    for (const kind of ['div', 'img']) {
+      await page.evaluate((k) => {
+        const b = document.querySelector('.board');
+        const r = b.getBoundingClientRect();
+        const e = document.createElement(k);
+        if (k === 'img') e.src = b.toDataURL();
+        else e.style.background = '#2a5560';
+        Object.assign(e.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: '12px' });
+        e.id = 'exp-board';
+        b.style.visibility = 'hidden';
+        document.body.append(e);
+      }, kind);
+      console.log(`      EXP plateau remplacé par ${kind} : ${(await measureFps(page)).toFixed(1)}`);
+      await page.evaluate(() => { document.getElementById('exp-board').remove(); document.querySelector('.board').style.visibility = ''; });
+    }
+  }
   if (!check(fps >= MIN_FPS, `cadence en jeu : ${fps.toFixed(0)} images/s (minimum ${MIN_FPS} sur l'émulateur sans carte graphique)`)) {
     // Diagnostic : temps de calcul par image, puis cadence en masquant tour à tour chaque couche.
     const js = await page.evaluate(() => new Promise((res) => {
