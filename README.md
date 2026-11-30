@@ -56,6 +56,7 @@ open ios/App/App.xcodeproj
 | **Parcours complet automatisé** dans Chromium en viewport de téléphone : 36 niveaux + 20 rénovations jusqu'à la fin, via la vraie interface ; plus les écrans, le tactile réel, la pause, l'onglet caché et le stockage indisponible ou plein, sur téléphone et sur bureau | `npm run test:e2e` |
 | **Clavier et téléphone couché** : partie jouée au clavier du titre au premier coup, focus gardé dans les fenêtres et dialogues, Échap ; tous les boutons atteignables en paysage | `npm run test:e2e` |
 | **Comparaison pixel à pixel** du plateau peint (canvas seul, sans police) avec une image de référence, téléphone et bureau (`npx playwright test visual --update-snapshots` après un changement voulu) | `npm run test:e2e` |
+| **Plateau au repos** : rien n'est redessiné sans animation ; avec un objet spécial ou l'indice, seules leurs cases sont repeintes, et le canvas reste identique au pixel près à un dessin complet (densité de pixels entière et fractionnaire, après un coup animé) | `npm run test:e2e` |
 | **Captures de référence** des écrans principaux (titre, dialogue, île, intro, plateau, pause, résultat) sur téléphone et bureau, avec contrôle que chaque écran est bien peint ; artefact `captures` de la CI, copie téléphone dans [`docs/captures/`](docs/captures/) | `npm run test:e2e` |
 
 La CI GitHub Actions lance tout cela à chaque push et **bloque la publication** sur GitHub Pages si un seul garde-fou échoue.
@@ -74,7 +75,13 @@ Format versionné avec somme de contrôle, double emplacement (principal + secou
 
 ### Performance mobile
 
-Plateau en canvas avec pièces pré-dessinées en cache (un `drawImage` par pièce), aucune allocation par image, pas de redessin quand rien ne bouge, boucle d'animation coupée quand l'onglet est caché, particules en pool fixe, densité de pixels plafonnée à 2, décors en SVG léger, ~35 ko de JavaScript compressé ; les illustrations se chargent seulement quand leur quartier s'affiche.
+Plateau en canvas avec pièces pré-dessinées en cache (un `drawImage` par pièce), aucune allocation par image, pas de redessin quand rien ne bouge, et au repos seulement les cases qui battent (objets spéciaux, indice) repeintes, au pixel près (sur l'émulateur Android en rendu logiciel, tout redessiner pour un seul objet spécial faisait tomber le jeu à 3 images/s), boucle d'animation coupée quand l'onglet est caché, particules en pool fixe, densité de pixels plafonnée à 2, décors en SVG léger, ~35 ko de JavaScript compressé ; les illustrations se chargent seulement quand leur quartier s'affiche.
+
+## À décider par Kevin
+
+- **Protection de la branche `main`** (réglage GitHub) : rendre obligatoires les contrôles « CI » avant une fusion.
+- **Bouton « Effacer la progression »** : son texte de confirmation dit « Toucher encore pour confirmer », même au clavier ou à la souris (« Appuyer encore » ?).
+- **Mouvements réduits** : le réglage du jeu ralentit les animations du plateau, mais les objets spéciaux et l'indice continuent de battre doucement ; les figer quand le réglage est actif ?
 
 ## Architecture
 

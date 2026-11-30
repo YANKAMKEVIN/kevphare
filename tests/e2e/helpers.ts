@@ -8,12 +8,18 @@ declare global {
       level: () => { id: number; status: string; moves: number; score: number } | null;
       busy: () => boolean;
       looping: () => boolean;
+      ticking: () => boolean;
       botMove: () => Promise<boolean>;
       botMoveEnds: () => boolean;
       setSpeed: (v: number) => void;
       validMove: () => { a: { x: number; y: number }; b: { x: number; y: number } } | null;
       validCells: () => { a: { x: number; y: number }; b: { x: number; y: number } } | null;
       cursor: () => { x: number; y: number } | null;
+      special: (x: number, y: number, kind: 'rocketH' | 'rocketV' | 'bomb' | 'phare') => boolean;
+      drawn: () => { full: number; pulse: number; share: number } | null;
+      pulseDiff: () => number;
+      work: () => { frames: number; p50: number; p95: number };
+      resetWork: () => void;
     };
   }
 }

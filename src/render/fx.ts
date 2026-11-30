@@ -58,6 +58,8 @@ export class Fx {
   private cursor = 0;
   /** Multiplicateur de densité (mouvements réduits / appareils modestes). */
   density = 1;
+  /** Appelée à chaque nouvel effet (réveille la boucle d'images). */
+  onAdd: () => void = () => undefined;
 
   constructor() {
     this.sprites = [...TILE_TONES.map((t) => glowSprite(32, t.glow)), glowSprite(32, '#ffd27a'), glowSprite(32, '#e6c48c')];
@@ -81,14 +83,17 @@ export class Fx {
       p.sprite = sprite;
       p.gravity = speed * 1.6;
     }
+    if (count > 0) this.onAdd();
   }
 
   beam(kind: Beam['kind'], x: number, y: number, x2: number, y2: number, color: string, radius = 0): void {
     this.beams.push({ kind, x, y, x2, y2, life: 0.38, max: 0.38, color, radius });
+    this.onAdd();
   }
 
   text(text: string, x: number, y: number, size: number, color = '#fff6dc'): void {
     this.texts.push({ text, x, y, life: 0.9, max: 0.9, size, color });
+    this.onAdd();
   }
 
   get active(): boolean {

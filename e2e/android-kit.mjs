@@ -9,7 +9,9 @@ export const PKG = JSON.parse(readFileSync(`${ROOT}capacitor.config.json`, 'utf8
 export const VERSION = JSON.parse(readFileSync(`${ROOT}package.json`, 'utf8')).version;
 export const OUT = process.env.SMOKE_SHOTS || 'e2e/out';
 /** Émulateur logiciel de la CI (sans carte graphique) : lent ; un vrai téléphone tient 60 images/s. */
-export const MIN_FPS = Number(process.env.ANDROID_MIN_FPS || 4);
+/** Travail du jeu par image (calcul et dessin du plateau) : médiane et 95e centile, en ms. */
+export const MAX_WORK_P50 = Number(process.env.ANDROID_MAX_WORK_P50 || 16);
+export const MAX_WORK_P95 = Number(process.env.ANDROID_MAX_WORK_P95 || 33);
 mkdirSync(OUT, { recursive: true });
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

@@ -182,7 +182,13 @@ export class App {
     this.showHome();
     this.sound.sfx('restore');
     revealTask(this.screen, task.scene);
-    if (!this.instant) await delay(900);
+    // Pendant la révélation, l'île ne répond pas : un niveau ouvert là se retrouvait sous la scène
+    // de dialogue (et, en fin de quartier, la partie était fermée par le retour sur l'île).
+    if (!this.instant) {
+      this.screen.inert = true;
+      await delay(900);
+      this.screen.inert = false;
+    }
     await this.story(`task-${task.id}`, task.lines, true);
     if (gameFinished(this.save)) {
       await this.showEnding(true);
