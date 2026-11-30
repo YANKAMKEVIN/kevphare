@@ -276,3 +276,7 @@ button:disabled { cursor: default; }
   .modal-card.pause .settings { margin: 0; }
   .modal-card.pause .col { margin-top: 0; }
 }
+
+/* Appli Android : le décor derrière le plateau reste fixe pendant un niveau (ses vagues, nuages
+   et faisceaux animés en fusion « screen » coûtaient des images par seconde aux petits téléphones). */
+.natif .play-backdrop *, .natif .play-backdrop *::before, .natif .play-backdrop *::after { animation-play-state: paused !important; }
