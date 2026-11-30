@@ -67,7 +67,7 @@ export abstract class BoardCanvas {
 
   set selected(p: Pos | null) {
     this.sel = p;
-    this.dirty = true;
+    this.invalidate();
   }
 
   /** Curseur du clavier (null quand on joue au doigt ou à la souris). */
@@ -77,7 +77,7 @@ export abstract class BoardCanvas {
 
   set cursor(p: Pos | null) {
     this.cur = p;
-    this.dirty = true;
+    this.invalidate();
   }
 
   get hint(): Move | null {
@@ -86,7 +86,7 @@ export abstract class BoardCanvas {
 
   set hint(m: Move | null) {
     this.hintMove = m;
-    this.dirty = true;
+    this.invalidate();
   }
 
   set speed(v: number) {
@@ -110,7 +110,7 @@ export abstract class BoardCanvas {
     this.tiles = new TileAtlas(px);
     this.art = new BoardAtlas(px);
     this.bg = renderBoardBackground(b, this.art, this.canvas.width, this.canvas.height, this.dpr, this.cell, this.ox);
-    this.dirty = true;
+    this.invalidate();
   }
 
   /** Recopie exactement l'état de la grille (après chaque coup, par sécurité). */
@@ -123,7 +123,7 @@ export abstract class BoardCanvas {
     this.sand = board.cells.map((c) => c.sand);
     this.crate = board.cells.map((c) => c.crate);
     this.net = board.cells.map((c) => c.net);
-    this.dirty = true;
+    this.invalidate();
   }
 
   /** Case sous un point de l'écran (coordonnées client), ou null. */
@@ -191,7 +191,11 @@ export abstract class BoardCanvas {
   /** Demande un rendu à la prochaine image (sélection, redimensionnement…). */
   invalidate(): void {
     this.dirty = true;
+    this.wake();
   }
+
+  /** Relance la boucle d'images si elle dort (voir BoardView). */
+  protected wake(): void {}
 
   draw(): void {
     this.paint();

@@ -8,6 +8,7 @@ declare global {
       level: () => { id: number; status: string; moves: number; score: number } | null;
       busy: () => boolean;
       looping: () => boolean;
+      ticking: () => boolean;
       botMove: () => Promise<boolean>;
       botMoveEnds: () => boolean;
       setSpeed: (v: number) => void;

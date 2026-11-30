@@ -31,6 +31,8 @@ export class Tweens {
   speed = 1;
   /** Arrêté (écran quitté) : toute nouvelle interpolation se termine aussitôt. */
   private halted = false;
+  /** Appelée à chaque nouvelle interpolation (réveille la boucle d'images). */
+  onAdd: () => void = () => undefined;
 
   add(dur: number, fn: (p: number) => void, e: Ease = ease.outCubic, delay = 0): Promise<void> {
     const d = dur * this.speed;
@@ -40,6 +42,7 @@ export class Tweens {
     }
     return new Promise((resolve) => {
       this.list.push({ start: performance.now() + delay * this.speed, dur: d, fn, ease: e, resolve });
+      this.onAdd();
     });
   }
 

@@ -20,6 +20,7 @@ export class BoardView extends BoardCanvas {
     const r = this.needsDraw();
     if (r === 'full') this.draw();
     else if (r === 'pulse') this.drawPulses();
+    return r !== 'none';
   });
   onSfx: (s: Sfx, cascade?: number) => void = () => undefined;
 
@@ -188,12 +189,22 @@ export class BoardView extends BoardCanvas {
   }
 
   start(): void {
+    this.tweens.onAdd = this.fx.onAdd = () => this.loop.wake();
     this.loop.start();
   }
 
-  /** La boucle d'animation tourne-t-elle (fausse quand l'onglet est caché) ? */
+  protected override wake(): void {
+    this.loop.wake();
+  }
+
+  /** La boucle d'animation est-elle en service (fausse quand l'onglet est caché) ? */
   get looping(): boolean {
     return this.loop.active;
+  }
+
+  /** Une image est-elle demandée en ce moment ? (fausse au repos, sans rien qui bouge) */
+  get ticking(): boolean {
+    return this.loop.ticking;
   }
 
   stop(): void {

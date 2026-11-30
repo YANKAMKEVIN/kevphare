@@ -41,6 +41,28 @@ test('au repos, sans objet spécial ni indice, le plateau n’est plus redessin�
   const b = await drawn(page);
   expect(b.full).toBe(a.full);
   expect(b.pulse).toBe(a.pulse);
+  // La boucle d'images dort : la page ne demande plus aucune image, mais reste en service.
+  expect(await page.evaluate(() => window.__kevphare.ticking())).toBe(false);
+  expect(await page.evaluate(() => window.__kevphare.looping())).toBe(true);
+  // Elle se réveille dès que quelque chose bat, et un coup se joue normalement.
+  await page.evaluate(() => window.__kevphare.special(3, 3, 'bomb'));
+  expect(await page.evaluate(() => window.__kevphare.ticking())).toBe(true);
+  expect(await page.evaluate(() => window.__kevphare.botMove())).toBe(true);
+});
+
+test('boucle endormie : un coup joué au doigt l’anime en entier, puis elle se rendort', async ({ page }) => {
+  await openLevel(page, false);
+  await settled(page);
+  await expect.poll(() => page.evaluate(() => window.__kevphare.ticking())).toBe(false);
+  const f0 = (await drawn(page)).full;
+  const m = await page.evaluate(() => window.__kevphare.validMove());
+  await page.mouse.click(m!.a.x, m!.a.y);
+  await page.mouse.click(m!.b.x, m!.b.y);
+  await expect(page.getByTestId('moves')).not.toHaveText('15');
+  await settled(page);
+  // Échange, disparition, chutes : de nombreuses images, pas une seule.
+  expect((await drawn(page)).full - f0).toBeGreaterThan(10);
+  expect(await page.evaluate(() => window.__kevphare.pulseDiff())).toBe(0);
 });
 
 test('un objet spécial au repos : seule sa case est repeinte, et le canvas reste exact au pixel près', async ({ page }) => {

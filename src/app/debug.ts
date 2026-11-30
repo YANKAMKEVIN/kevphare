@@ -10,6 +10,8 @@ export function installDebug(app: App): void {
     level: () => (app.session ? { id: app.session.game.level.id, status: app.session.game.status, moves: app.session.game.movesLeft, score: app.session.game.score } : null),
     busy: () => app.session?.isBusy ?? false,
     looping: () => app.session?.view.looping ?? false,
+    /** Le plateau demande-t-il des images en ce moment ? (faux au repos, sans rien qui bat) */
+    ticking: () => app.session?.view.ticking ?? false,
     botMove: async () => (app.session ? app.session.botMove() : false),
     botMoveEnds: () => app.session?.botMoveEnds() ?? false,
     /** Vitesse des animations du plateau (0 = instantané, 1 = normale). */
@@ -53,12 +55,6 @@ export function installDebug(app: App): void {
       let n = 0;
       for (let i = 0; i < a.length; i++) if (Math.abs((a[i] ?? 0) - (b[i] ?? 0)) > 2) n++;
       return n;
-    },
-    /** Arrête ou relance la boucle d'images du plateau (mesures de cadence). */
-    loop: (on: boolean) => {
-      const v = app.session?.view;
-      if (v && on) v.start();
-      else v?.stop();
     },
     swap: async (ax: number, ay: number, bx: number, by: number) => (app.session ? app.session.trySwap({ x: ax, y: ay }, { x: bx, y: by }) : false),
   };
