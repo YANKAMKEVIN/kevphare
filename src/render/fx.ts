@@ -169,7 +169,7 @@ export class Fx {
       const k = t.life / t.max;
       ctx.globalAlpha = Math.min(1, k * 2);
       const scale = 1 + (1 - k) * 0.15;
-      ctx.font = `800 ${Math.round(t.size * scale)}px Nunito, system-ui, sans-serif`;
+      ctx.font = `800 ${Math.round(t.size * scale)}px "Nunito Variable", Nunito, system-ui, sans-serif`;
       ctx.lineWidth = Math.max(3, t.size * 0.18);
       ctx.strokeStyle = 'rgba(8, 20, 35, 0.85)';
       ctx.strokeText(t.text, t.x, t.y);

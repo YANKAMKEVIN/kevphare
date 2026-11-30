@@ -7,6 +7,7 @@
 interface Hold {
   el: HTMLElement;
   prev: Element | null;
+  onEscape: (() => void) | undefined;
 }
 
 const stack: Hold[] = [];
@@ -14,6 +15,21 @@ const stack: Hold[] = [];
 /** Une fenêtre ou un dialogue retient-il le focus ? */
 export function holdingFocus(): boolean {
   return stack.length > 0;
+}
+
+/**
+ * Fenêtre du dessus, vue par le bouton retour d'Android : « fermable » si elle a une action
+ * d'annulation (comme Échap), « bloquee » sinon (dialogue, résultat d'un niveau), null sans fenêtre.
+ */
+export function fenetreOuverte(): 'fermable' | 'bloquee' | null {
+  const top = stack[stack.length - 1];
+  if (!top) return null;
+  return top.onEscape ? 'fermable' : 'bloquee';
+}
+
+/** Déclenche l'action d'annulation de la fenêtre du dessus (comme Échap). */
+export function annulerFenetre(): void {
+  stack[stack.length - 1]?.onEscape?.();
 }
 
 function screenEl(): HTMLElement | null {
@@ -43,7 +59,7 @@ export function focusScreen(root: ParentNode | null = screenEl()): void {
  * `initial` : élément qui reçoit le focus (sinon le bouton principal de la fenêtre).
  */
 export function holdFocus(el: HTMLElement, opts: { onEscape?: () => void; initial?: HTMLElement | null } = {}): () => void {
-  const hold: Hold = { el, prev: document.activeElement };
+  const hold: Hold = { el, prev: document.activeElement, onEscape: opts.onEscape };
   stack.push(hold);
   refresh();
   const onKey = (e: KeyboardEvent) => {

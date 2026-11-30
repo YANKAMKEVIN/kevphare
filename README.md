@@ -20,6 +20,16 @@ Maëlle revient sur l'île de son enfance : depuis que le vieux phare s'est éte
 - **Jouable entièrement au clavier** : flèches pour déplacer le curseur sur le plateau, Entrée ou Espace pour prendre une pièce puis une flèche pour l'échanger, Échap ou P pour la pause ; dialogues lus à l'Entrée, fenêtres qui gardent le focus et se ferment à Échap.
 - **Téléphone couché** : titre, île, plateau et fenêtres réorganisés pour 360 px de haut (les fenêtres trop hautes défilent).
 
+## Appli Android
+
+APK installable (Capacitor), plein écran, icône (le phare restauré, allumé) et écran de démarrage tirés des illustrations du jeu. L’APK se télécharge depuis le téléphone : <https://github.com/yankamkevin/kevphare/releases/latest/download/kevphare.apk> (l’ouvrir, puis autoriser l’installation).
+
+- Bouton retour : il ferme la fenêtre ouverte (comme Échap), met le niveau en pause (une deuxième fois, on rejoue), ramène de l’île à l’écran titre et ne quitte l’appli que depuis le titre. Il ne ferme pas les dialogues de l’histoire (bouton « Passer »).
+- Quand l’appli passe derrière, le niveau se met en pause et le son se coupe ; la progression est enregistrée à chaque étape.
+- Tout est embarqué, polices comprises : l’appli marche hors ligne.
+
+La CI (`.github/workflows/android.yml`) construit l’APK, le fait jouer au doigt sur un émulateur Android (`e2e/android.mjs` : réglages, dialogue, île, carte des niveaux, coup joué au doigt, pause, arrière-plan, paysage, « Quitter ») puis le publie dans les Releases à chaque fusion. Signature : secrets `ANDROID_KEYSTORE_BASE64` et `ANDROID_KEYSTORE_PASSWORD`, créés par `bash mobile/creer-cle.sh`.
+
 ## Qualité
 
 | Garde-fou | Commande |

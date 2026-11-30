@@ -1,0 +1,8 @@
+{
+  "$comment": "Kit mobile : source de l'icône = l'illustration du phare restauré (public/art/phare_neuf.jpg), recadrée sur le phare allumé. appId et nom : capacitor.config.json.",
+  "icon": {
+    "background": "public/art/phare_neuf.jpg",
+    "backgroundCrop": { "left": 260, "top": 0, "width": 680, "height": 680 },
+    "color": "#0b1826"
+  }
+}

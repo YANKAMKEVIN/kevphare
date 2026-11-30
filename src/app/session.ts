@@ -38,11 +38,7 @@ export class Session {
     private readonly opts: { speed: number; backdrop: string; backdropLayers: HTMLElement[]; onEnd: (r: SessionEnd) => void; onPause: () => void },
   ) {
     this.game = new Game(level, seed);
-    // Pas de pause une fois les objectifs atteints ou les coups épuisés : sinon « Quitter »
-    // pendant le feu d'artifice perdait la victoire, et le résultat s'ouvrait par-dessus la pause.
-    const pause = () => {
-      if (!this.ended && !this.destroyed && this.game.status === 'playing') opts.onPause();
-    };
+    const pause = () => this.requestPause();
     const canvas = h('canvas', {
       class: 'board',
       'data-testid': 'board',
@@ -79,6 +75,20 @@ export class Session {
   start(): void {
     this.view.start();
     this.resetHint();
+  }
+
+  /** Le niveau est en cours (ni gagné, ni perdu, ni quitté) : la pause est possible. */
+  get canPause(): boolean {
+    return !this.ended && !this.destroyed && this.game.status === 'playing';
+  }
+
+  /**
+   * Ouvre la pause (bouton du HUD, Échap, P, bouton retour d'Android) si le niveau est en cours.
+   * Pas de pause une fois les objectifs atteints ou les coups épuisés : sinon « Quitter »
+   * pendant le feu d'artifice perdait la victoire, et le résultat s'ouvrait par-dessus la pause.
+   */
+  requestPause(): void {
+    if (this.canPause) this.opts.onPause();
   }
 
   get isBusy(): boolean {

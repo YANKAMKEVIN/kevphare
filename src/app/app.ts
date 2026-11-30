@@ -93,6 +93,21 @@ export class App {
     this.shown = true;
   }
 
+  /** Écran affiché (title, home, play, ending). */
+  get screenName(): string {
+    return this.screen.dataset.current ?? '';
+  }
+
+  /** Appli Android : l'appli passe derrière (niveau en pause, son coupé) ou revient au premier plan. */
+  sleep(hidden: boolean): void {
+    if (!hidden) {
+      this.sound.resume();
+      return;
+    }
+    if (!holdingFocus()) this.session?.requestPause();
+    this.sound.suspend();
+  }
+
   start(): void {
     this.showTitle();
   }

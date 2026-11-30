@@ -1,0 +1,165 @@
+/**
+ * Parcours complet de l'appli Android d'Île Lumière sur un vrai Android (émulateur de la CI ou
+ * téléphone branché en USB) : installation, démarrage, polices embarquées, pont natif, réglages,
+ * dialogue d'arrivée sur l'île, carte des niveaux, présentation du niveau 1, coup joué au doigt
+ * sur le plateau, bouton retour (fenêtres, pause en plein niveau, île, titre), arrière-plan
+ * (niveau mis en pause), paysage, cadence d'images, « Quitter » au doigt, puis sortie de l'appli.
+ *
+ * Lancer : npm run mobile:test -- [chemin/vers/app.apk]
+ * (APK de debug par défaut : il autorise l'inspection de la WebView par adb)
+ */
+import { spawn } from 'node:child_process';
+import { createWriteStream, mkdirSync, readFileSync } from 'node:fs';
+import { back, check, diag, finish, homeAndBack, inForeground, launch, measureFps, MIN_FPS, OUT, rotate, screenPoint, shot, sh, sleep, tapOn, until, VERSION } from './android-kit.mjs';
+
+const APK = process.argv[2] || 'android/app/build/outputs/apk/debug/app-debug.apk';
+const ecran = (nom) => document.querySelector('#screen')?.dataset.current === nom;
+const fenetre = (sel) => !!document.querySelector(`.modal:not(.out) ${sel}`);
+const sansFenetre = () => !document.querySelector('.modal:not(.out)') && !document.querySelector('.dialogue:not(.out)');
+const coups = (page) => page.evaluate(() => document.querySelector('[data-testid=moves]')?.textContent ?? '');
+
+/** Bouton retour, puis attente de l'état attendu. */
+async function retourVers(page, libelle, fn, arg = null) {
+  await back();
+  if (await until(page, libelle, fn, 8000, arg)) check(true, libelle);
+  else await diag(libelle);
+}
+
+/** Passe les dialogues de l'histoire au doigt (bouton « Passer »). */
+async function passerDialogues(page) {
+  for (let i = 0; i < 6; i++) {
+    await sleep(600);
+    if (!(await page.evaluate(() => !!document.querySelector('.dialogue:not(.out) [data-testid=dlg-skip]')))) return;
+    await tapOn(page, '.dialogue:not(.out) [data-testid=dlg-skip]');
+  }
+}
+
+// Journal d'Android en continu dans un fichier : il reste lisible même si l'émulateur s'arrête net.
+mkdirSync(OUT, { recursive: true });
+const journal = createWriteStream(`${OUT}/logcat-continu.txt`);
+const logcat = spawn('adb', ['logcat', '-v', 'time'], { stdio: ['ignore', 'pipe', 'ignore'] });
+logcat.stdout.pipe(journal);
+const finJournal = () => {
+  logcat.kill();
+  const lignes = readFileSync(`${OUT}/logcat-continu.txt`, 'utf8').split('\n');
+  const utiles = lignes.filter((l) => /chromium|WebView|renderer|lowmem|lmkd|kill|crash|SIGSEGV|OOM|ActivityManager|Capacitor|AndroidRuntime|DEBUG|libc/i.test(l));
+  console.log(`      journal continu (${lignes.length} lignes), dernières lignes utiles :\n${utiles.slice(-60).map((l) => '      | ' + l.trim()).join('\n')}`);
+};
+
+let error = null;
+try {
+  const t0 = Date.now();
+  const page = await launch(APK);
+  await until(page, 'le jeu démarre', () => !!window.__kevphare && !!document.querySelector('[data-testid=title-play]'), 60000);
+  check(true, `appli ouverte et écran titre affiché en ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+  // Charge les polices depuis les fichiers de l'appli (elles ne sont lues qu'à leur premier usage).
+  const POLICES = ['Fraunces Variable', 'Nunito Variable'];
+  await page.evaluate(() => Promise.all(['800 20px "Fraunces Variable"', '800 20px "Nunito Variable"'].map((f) => document.fonts.load(f))).then(() => document.fonts.ready)).catch(() => {});
+  check(await page.evaluate((noms) => noms.every((n) => [...document.fonts].some((f) => f.family.replace(/"/g, '') === n && f.status === 'loaded')), POLICES), 'polices embarquées chargées (hors ligne)');
+  check(await page.evaluate(() => window.Capacitor?.isNativePlatform() && document.documentElement.classList.contains('natif')), 'pont natif Capacitor actif');
+  check((await sh('logcat -d -s Capacitor/Console:*')).includes(`KEVPHARE natif prêt v${VERSION}`), `plugin App branché (journal : « natif prêt v${VERSION} »)`);
+  check(await page.evaluate(() => !navigator.serviceWorker?.controller), "pas de service worker dans l'appli (fichiers déjà embarqués)");
+  check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'portrait : aucun débordement horizontal');
+  await shot('1-titre');
+
+  // Réglages au doigt ; le retour les referme sans quitter l'appli.
+  await tapOn(page, '[data-testid=title-settings]');
+  await until(page, 'réglages au toucher', fenetre, 8000, '.settings-card');
+  await retourVers(page, 'retour sur les réglages : la fenêtre se ferme (on reste au titre)', () => ecran('title') && !document.querySelector('.modal:not(.out)'));
+
+  // Arrivée sur l'île : le dialogue de l'histoire ne se ferme pas au retour (on ne rate pas l'histoire).
+  await tapOn(page, '[data-testid=title-play]');
+  await until(page, "dialogue d'arrivée sur l'île", () => !!document.querySelector('.dialogue:not(.out)'), 10000);
+  await shot('2-dialogue');
+  await back();
+  await sleep(1200);
+  check(await page.evaluate(() => !!document.querySelector('.dialogue:not(.out)')), 'retour sur un dialogue : il reste ouvert');
+  await passerDialogues(page);
+  check(await until(page, "carte de l'île", () => document.querySelector('#screen')?.dataset.current === 'home' && !document.querySelector('.dialogue:not(.out)'), 10000), "dialogue passé au doigt : carte de l'île");
+  await shot('3-ile');
+
+  // Retour sur l'île : écran titre ; « Jouer » ramène sur l'île sans rejouer le dialogue.
+  await retourVers(page, "retour sur l'île : écran titre", ecran, 'title');
+  await tapOn(page, '[data-testid=title-play]');
+  await until(page, "de nouveau sur l'île", ecran, 8000, 'home');
+  await passerDialogues(page);
+
+  // Carte des niveaux et présentation du niveau : le retour les referme.
+  await tapOn(page, '[data-testid=open-levels]');
+  await until(page, 'carte des niveaux', fenetre, 8000, '.levels-card');
+  await retourVers(page, 'retour sur la carte des niveaux : elle se ferme', () => ecran('home') && sansFenetre());
+  await tapOn(page, '[data-testid=play-next]');
+  await until(page, 'présentation du niveau 1', fenetre, 8000, '[data-testid=intro-play]');
+  await retourVers(page, 'retour sur la présentation du niveau : elle se ferme', () => ecran('home') && sansFenetre());
+  await tapOn(page, '[data-testid=play-next]');
+  await until(page, 'présentation du niveau 1', fenetre, 8000, '[data-testid=intro-play]');
+  await tapOn(page, '.modal:not(.out) [data-testid=intro-play]');
+  if (!(await until(page, 'niveau 1 ouvert', ecran, 15000, 'play'))) throw new Error("le niveau ne s'est pas ouvert");
+  await passerDialogues(page);
+  await until(page, 'plateau au repos', () => sansFenetre() && !window.__kevphare.busy(), 15000);
+  await sleep(800);
+  await shot('4-plateau');
+
+  // Un coup joué au doigt : toucher une pièce, puis sa voisine.
+  const avant = await coups(page);
+  const m = await page.evaluate(() => window.__kevphare.validMove());
+  if (!m) throw new Error('aucun coup possible sur le plateau');
+  const a = await screenPoint(page, m.a.x, m.a.y);
+  const b = await screenPoint(page, m.b.x, m.b.y);
+  await sh(`input tap ${a.x} ${a.y}`);
+  await sleep(250);
+  await sh(`input tap ${b.x} ${b.y}`);
+  const joue = await until(page, 'coup joué au doigt', (n) => document.querySelector('[data-testid=moves]')?.textContent !== n, 8000, avant);
+  if (!check(joue, `coup joué au doigt (coups restants ${avant} → ${await coups(page)})`)) await diag('coup au doigt');
+  await until(page, 'plateau au repos', () => !window.__kevphare.busy(), 20000);
+
+  const fps = await measureFps(page);
+  check(fps >= MIN_FPS, `cadence en jeu : ${fps.toFixed(0)} images/s (minimum ${MIN_FPS} sur l'émulateur sans carte graphique)`);
+
+  // Bouton retour en plein niveau : pause (l'appli ne se ferme pas) ; une deuxième fois : on rejoue.
+  await retourVers(page, "retour en plein niveau : pause (l'appli ne se ferme pas)", fenetre, '[data-testid=pause-resume]');
+  await shot('5-pause');
+  await retourVers(page, 'retour sur la pause : le niveau reprend', () => ecran('play') && sansFenetre());
+
+  // Arrière-plan (bouton accueil) : le niveau se met en pause, la progression reste enregistrée.
+  await homeAndBack();
+  await sleep(1500);
+  const pause = await page.evaluate(() => !!document.querySelector('.modal:not(.out) [data-testid=pause-resume]'));
+  const sauve = await page.evaluate(() => (localStorage.getItem('kevphare.save') || '').length > 20);
+  if (!check(pause && sauve, `après un passage en arrière-plan : niveau en pause (${pause}), progression enregistrée (${sauve})`)) await diag('après accueil');
+
+  // Paysage (téléphone tenu à l'horizontale) : la fenêtre de pause tient entière à l'écran.
+  await rotate(page, 1);
+  const land = await page.evaluate(() => {
+    const c = document.querySelector('.modal:not(.out) .modal-card')?.getBoundingClientRect();
+    return { w: innerWidth, h: innerHeight, landscape: innerWidth > innerHeight, overflow: document.documentElement.scrollWidth > innerWidth + 1, pause: !!c && c.left >= -1 && c.right <= innerWidth + 1 && c.top >= -1 && c.bottom <= innerHeight + 1 };
+  });
+  check(land.landscape && !land.overflow && land.pause, `paysage : fenêtre de pause entière à l'écran (${JSON.stringify(land)})`);
+  await shot('6-paysage');
+  await rotate(page, 0);
+
+  // « Quitter » au doigt : retour sur l'île. Juste après le retour en portrait, le premier toucher
+  // peut tomber à côté (écran qui se réajuste) : on vérifie où il a mené et on recommence au besoin.
+  await sleep(1500);
+  let surIle = false;
+  for (let essai = 1; essai <= 3 && !surIle; essai++) {
+    if (await page.evaluate(() => !document.querySelector('.modal:not(.out) [data-testid=pause-quit]'))) {
+      await back();
+      await page.waitForFunction(() => !!document.querySelector('.modal:not(.out) [data-testid=pause-quit]'), null, { timeout: 8000 }).catch(() => {});
+    }
+    await tapOn(page, '.modal:not(.out) [data-testid=pause-quit]');
+    surIle = await page.waitForFunction(() => document.querySelector('#screen')?.dataset.current === 'home', null, { timeout: 6000 }).then(() => true, () => false);
+    if (!surIle) console.log(`      essai ${essai} : ${JSON.stringify(await page.evaluate(() => ({ ecran: document.querySelector('#screen')?.dataset.current, fenetre: !!document.querySelector('.modal:not(.out)'), w: innerWidth, h: innerHeight })))}`);
+  }
+  check(surIle, "« Quitter » au doigt depuis la pause : retour sur l'île");
+  await retourVers(page, "retour sur l'île : écran titre", ecran, 'title');
+  await sleep(800);
+  await back();
+  await sleep(2500);
+  if (!check(!(await inForeground()), "retour depuis le titre : l'appli se ferme")) await diag('retour au titre');
+  logcat.kill();
+} catch (e) {
+  error = e;
+  finJournal();
+}
+await finish(error);

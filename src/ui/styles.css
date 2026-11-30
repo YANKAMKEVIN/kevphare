@@ -15,8 +15,8 @@
   --gold-text: #7a4a0e;
   --radius: 20px;
   --shadow: 0 10px 30px rgba(2, 8, 16, 0.45);
-  --display: 'Fraunces', Georgia, 'Times New Roman', serif;
-  --ui: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --display: 'Fraunces Variable', 'Fraunces', Georgia, 'Times New Roman', serif;
+  --ui: 'Nunito Variable', 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
   color-scheme: dark;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -271,4 +271,8 @@ button:disabled { cursor: default; }
   .play .hud-goals { justify-content: center; }
   .stars-row.big { font-size: 40px; }
   .level-grid { max-height: none; }
+  .modal { padding: 26px 16px 10px; }
+  .modal-card.pause { width: min(620px, 100%); display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; align-items: center; padding: 36px 18px 16px; }
+  .modal-card.pause .settings { margin: 0; }
+  .modal-card.pause .col { margin-top: 0; }
 }
