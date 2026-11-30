@@ -18,7 +18,8 @@ app.start();
 
 // Appli Android : bouton retour (voir src/native/retour.ts) et passage en arrière-plan.
 initNatif({
-  etatRetour: () => ({ fenetre: fenetreOuverte(), ecran: app.screenName, enJeu: app.session?.canPause ?? false }),
+  // Île inerte (rénovation en train d'apparaître, son dialogue arrive) : comme une fenêtre bloquée.
+  etatRetour: () => ({ fenetre: fenetreOuverte() ?? (document.getElementById('screen')?.inert ? 'bloquee' : null), ecran: app.screenName, enJeu: app.session?.canPause ?? false }),
   retour: (a) => {
     if (a === 'fermer') annulerFenetre();
     else if (a === 'pause') app.session?.requestPause();
