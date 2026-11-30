@@ -44,11 +44,16 @@ const PASSER = '.dialogue:not(.out) [data-testid=dlg-skip]';
  * attend que le dialogue se ferme : sur l'émulateur lent, un toucher peut être traité en retard,
  * et le bouton disparaître juste avant le toucher suivant (ce n'est pas un échec). */
 async function passerDialogues(page) {
+  const present = () => page.evaluate((s) => !!document.querySelector(s), PASSER);
   for (let i = 0; i < 6; i++) {
-    const la = await page.waitForFunction((s) => !!document.querySelector(s), PASSER, { timeout: 1500 }).then(() => true, () => false);
+    // Lecture directe d'abord ; sinon un dialogue peut encore s'ouvrir (enchaîné après un écran) :
+    // on le guette un moment (sondage à intervalle fixe : les images de l'émulateur sont rares).
+    const la = (await present()) || (await page.waitForFunction((s) => !!document.querySelector(s), PASSER, { timeout: 3000, polling: 200 }).then(() => true, () => false));
     if (!la) return;
     await tapOn(page, PASSER, { siPresent: true });
-    await page.waitForFunction((s) => !document.querySelector(s), PASSER, { timeout: 5000 }).catch(() => {});
+    if (!(await page.waitForFunction((s) => !document.querySelector(s), PASSER, { timeout: 6000, polling: 200 }).then(() => true, () => false))) {
+      console.log(`      essai ${i + 1} : le dialogue est encore ouvert`);
+    }
   }
 }
 
@@ -57,7 +62,7 @@ async function passerDialogues(page) {
 async function jouerDepuisTitre(page, libelle, fn, ms) {
   for (let essai = 1; essai <= 3; essai++) {
     await tapOn(page, '[data-testid=title-play]');
-    if (await page.waitForFunction(fn, null, { timeout: 8000 }).then(() => true, () => false)) return true;
+    if (await page.waitForFunction(fn, null, { timeout: 8000, polling: 200 }).then(() => true, () => false)) return true;
     if (!(await page.evaluate(() => document.querySelector('#screen')?.dataset.current === 'title' && !!document.querySelector('[data-testid=title-play]')))) break;
     console.log(`      essai ${essai} : ${libelle} pas encore là, l'écran titre est toujours affiché`);
   }
