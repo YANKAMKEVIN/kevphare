@@ -149,3 +149,23 @@ test('canvas rendu vide par le navigateur (contexte perdu puis rendu) : le plate
   expect(await blank()).toBeCloseTo(before, 3);
   expect(await page.evaluate(() => window.__kevphare.pulseDiff())).toBe(0);
 });
+
+test('décor caché par une fenêtre : ses animations s’arrêtent, et reprennent à la fermeture', async ({ page }) => {
+  // État des animations sans fin du décor de l'île (vagues, nuages, fumée, faisceaux...).
+  const etats = () =>
+    page.evaluate(() => {
+      const anim = [...document.querySelectorAll('.scene *')].filter((e) => getComputedStyle(e).animationName !== 'none' && getComputedStyle(e).animationIterationCount === 'infinite');
+      return { n: anim.length, paused: anim.filter((e) => getComputedStyle(e).animationPlayState === 'paused').length };
+    });
+  await newGame(page, '', false);
+  const libre = await etats();
+  expect(libre.n).toBeGreaterThan(3);
+  expect(libre.paused).toBe(0);
+  // « Jouer » pulse sans fin : jamais « stable » pour un clic normal.
+  await page.getByTestId('play-next').click({ force: true });
+  await expect(page.getByTestId('intro-play')).toBeVisible();
+  expect(await etats()).toEqual({ n: libre.n, paused: libre.n });
+  await page.getByTestId('intro-back').click();
+  await expect(page.locator('.modal')).toHaveCount(0);
+  expect(await etats()).toEqual({ n: libre.n, paused: 0 });
+});

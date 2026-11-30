@@ -253,6 +253,9 @@ button:disabled { cursor: default; }
 /* Mouvements réduits */
 .reduced *, .reduced *::before, .reduced *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition-duration: .001s !important; }
 @media (prefers-reduced-motion: reduce) { .scene .beams, .logo-phare .beam, .btn.pulse, .task.ready .task-btn { animation: none; } }
+/* Décor caché par une fenêtre : ses animations sans fin s'arrêtent (chaque image repeignait tout le
+   décor SVG sous la fenêtre ; sur l'émulateur Android en rendu logiciel, 1 à 2,5 s par image). */
+:root:has(.modal:not(.out)) :is(.scene, .logo-phare) * { animation-play-state: paused; }
 
 /* ── Téléphone couché (peu de hauteur) : colonnes côte à côte au lieu d'une pile coupée ── */
 @media (orientation: landscape) and (max-height: 500px) {
