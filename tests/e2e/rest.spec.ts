@@ -55,6 +55,7 @@ test('boucle endormie : un coup joué au doigt l’anime en entier, puis elle se
   await settled(page);
   await expect.poll(() => page.evaluate(() => window.__kevphare.ticking())).toBe(false);
   const f0 = (await drawn(page)).full;
+  await page.evaluate(() => window.__kevphare.resetWork());
   const m = await page.evaluate(() => window.__kevphare.validMove());
   await page.mouse.click(m!.a.x, m!.a.y);
   await page.mouse.click(m!.b.x, m!.b.y);
@@ -62,6 +63,11 @@ test('boucle endormie : un coup joué au doigt l’anime en entier, puis elle se
   await settled(page);
   // Échange, disparition, chutes : de nombreuses images, pas une seule.
   expect((await drawn(page)).full - f0).toBeGreaterThan(10);
+  // Travail du jeu par image pendant l'animation (mesure jugée aussi sur l'émulateur Android).
+  const w = await page.evaluate(() => window.__kevphare.work());
+  expect(w.frames).toBeGreaterThan(10);
+  expect(w.p50).toBeLessThanOrEqual(16);
+  expect(w.p95).toBeLessThanOrEqual(33);
   expect(await page.evaluate(() => window.__kevphare.pulseDiff())).toBe(0);
 });
 

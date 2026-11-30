@@ -2,6 +2,7 @@ import { TILE_TONES } from '../art/palette';
 import type { ClearEvent, ConvertEvent, FallEvent, GameEvent, ShuffleEvent, SwapEvent } from '../core/events';
 import type { Pos } from '../core/types';
 import { BoardCanvas, type Sprite } from './boardCanvas';
+import { FrameWork } from './frameWork';
 import { FrameLoop } from './loop';
 import { ease } from './tween';
 
@@ -12,7 +13,10 @@ const PRAISE = ['', '', 'Bien !', 'Superbe !', 'Magnifique !', 'Lumineux !'];
 
 /** Plateau animé : boucle d'images et animation des événements d'un coup. */
 export class BoardView extends BoardCanvas {
+  /** Travail par image (mesures de performance, parcours Android). */
+  readonly work = new FrameWork();
   private readonly loop = new FrameLoop((now, dt) => {
+    const t0 = performance.now();
     this.time += dt;
     this.tweens.update(now);
     this.fx.update(dt);
@@ -20,6 +24,7 @@ export class BoardView extends BoardCanvas {
     const r = this.needsDraw();
     if (r === 'full') this.draw();
     else if (r === 'pulse') this.drawPulses();
+    this.work.add(performance.now() - t0);
     return r !== 'none';
   });
   onSfx: (s: Sfx, cascade?: number) => void = () => undefined;

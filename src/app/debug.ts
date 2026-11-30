@@ -56,6 +56,9 @@ export function installDebug(app: App): void {
       for (let i = 0; i < a.length; i++) if (Math.abs((a[i] ?? 0) - (b[i] ?? 0)) > 2) n++;
       return n;
     },
+    /** Travail du plateau par image depuis la dernière remise à zéro : images, médiane, 95e centile (ms). */
+    work: () => app.session?.view.work.stats() ?? { frames: 0, p50: 0, p95: 0 },
+    resetWork: () => app.session?.view.work.reset(),
     swap: async (ax: number, ay: number, bx: number, by: number) => (app.session ? app.session.trySwap({ x: ax, y: ay }, { x: bx, y: by }) : false),
   };
   (window as unknown as { __kevphare: typeof api }).__kevphare = api;

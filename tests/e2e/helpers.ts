@@ -18,6 +18,8 @@ declare global {
       special: (x: number, y: number, kind: 'rocketH' | 'rocketV' | 'bomb' | 'phare') => boolean;
       drawn: () => { full: number; pulse: number; share: number } | null;
       pulseDiff: () => number;
+      work: () => { frames: number; p50: number; p95: number };
+      resetWork: () => void;
     };
   }
 }

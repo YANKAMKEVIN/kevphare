@@ -3,14 +3,14 @@
  * téléphone branché en USB) : installation, démarrage, polices embarquées, pont natif, réglages,
  * dialogue d'arrivée sur l'île, carte des niveaux, présentation du niveau 1, coup joué au doigt
  * sur le plateau, bouton retour (fenêtres, pause en plein niveau, île, titre), arrière-plan
- * (niveau mis en pause), paysage, cadence d'images, « Quitter » au doigt, puis sortie de l'appli.
+ * (niveau mis en pause), paysage, travail du jeu par image, « Quitter » au doigt, puis sortie de l'appli.
  *
  * Lancer : npm run mobile:test -- [chemin/vers/app.apk]
  * (APK de debug par défaut : il autorise l'inspection de la WebView par adb)
  */
 import { spawn } from 'node:child_process';
 import { createWriteStream, mkdirSync, readFileSync } from 'node:fs';
-import { back, check, diag, finish, homeAndBack, inForeground, launch, measureFps, MIN_FPS, OUT, rotate, screenPoint, shot, sh, sleep, tapOn, until, VERSION } from './android-kit.mjs';
+import { back, check, diag, finish, homeAndBack, inForeground, launch, MAX_WORK_P50, MAX_WORK_P95, measureFps, OUT, rotate, screenPoint, shot, sh, sleep, tapOn, until, VERSION } from './android-kit.mjs';
 
 const APK = process.argv[2] || 'android/app/build/outputs/apk/debug/app-debug.apk';
 const ecran = (nom) => document.querySelector('#screen')?.dataset.current === nom;
@@ -115,7 +115,9 @@ try {
   await sleep(800);
   await shot('4-plateau');
 
-  // Un coup joué au doigt : toucher une pièce, puis sa voisine.
+  // Un coup joué au doigt : toucher une pièce, puis sa voisine. Le travail du jeu par image est
+  // mesuré pendant toute l'animation du coup (échange, disparition, chutes, effets).
+  await page.evaluate(() => window.__kevphare.resetWork());
   const avant = await coups(page);
   const m = await page.evaluate(() => window.__kevphare.validMove());
   if (!m) throw new Error('aucun coup possible sur le plateau');
@@ -128,32 +130,15 @@ try {
   if (!check(joue, `coup joué au doigt (coups restants ${avant} → ${await coups(page)})`)) await diag('coup au doigt');
   await until(page, 'plateau au repos', () => !window.__kevphare.busy(), 20000);
 
+  // Perf : le travail du jeu par image est jugé (ce que le jeu maîtrise) ; la cadence, qui mesure
+  // surtout l'affichage de l'émulateur sans carte graphique (2 à 15 images/s selon la machine de
+  // la CI, même plateau immobile), est donnée pour information.
+  const work = await page.evaluate(() => window.__kevphare.work());
   const fps = await measureFps(page);
-  // TEMPORAIRE : variantes du plateau, pour trouver ce qui coûte (retiré ensuite).
-  {
-    console.log(`      EXP boucle du plateau : ticking=${await page.evaluate(() => window.__kevphare.ticking())} ; cadence ${(await measureFps(page)).toFixed(1)}`);
-    await page.evaluate(() => { window.__expLoop = true; const f = () => { if (window.__expLoop) requestAnimationFrame(f); }; requestAnimationFrame(f); });
-    console.log(`      EXP + boucle rAF vide de la page : ${(await measureFps(page)).toFixed(1)}`);
-    await page.evaluate(() => { const c = document.createElement('canvas'); c.width = c.height = 8; document.body.append(c); const x = c.getContext('2d'); window.__expLoop2 = true; const f = () => { x.fillRect(0, 0, 1, 1); if (window.__expLoop2) requestAnimationFrame(f); }; requestAnimationFrame(f); });
-    console.log(`      EXP + petit canvas redessiné à chaque image : ${(await measureFps(page)).toFixed(1)}`);
-    await page.evaluate(() => { window.__expLoop = false; window.__expLoop2 = false; });
-    await page.evaluate(() => window.__kevphare.special(3, 3, 'bomb'));
-    console.log(`      EXP objet spécial (cases repeintes) : ticking=${await page.evaluate(() => window.__kevphare.ticking())} ; ${(await measureFps(page)).toFixed(1)} ; ${JSON.stringify(await page.evaluate(() => window.__kevphare.drawn()))}`);
-  }
-  if (!check(fps >= MIN_FPS, `cadence en jeu : ${fps.toFixed(0)} images/s (minimum ${MIN_FPS} sur l'émulateur sans carte graphique)`)) {
-    // Diagnostic : temps de calcul par image, puis cadence en masquant tour à tour chaque couche.
-    const js = await page.evaluate(() => new Promise((res) => {
-      const t = [];
-      let n = 0;
-      const f = () => { const a = performance.now(); queueMicrotask(() => t.push(performance.now() - a)); if (++n < 6) requestAnimationFrame(f); else res({ dpr: devicePixelRatio, w: innerWidth, h: innerHeight, canvas: [...document.querySelectorAll('canvas')].map((c) => `${c.className}:${c.width}x${c.height}`), anims: document.getAnimations().filter((x) => x.playState === 'running').length, plateau: window.__kevphare.drawn() }); };
-      requestAnimationFrame(f);
-    }));
+  console.log(`      cadence en jeu : ${fps.toFixed(1)} images/s (affichage de l'émulateur, pour information)`);
+  if (!check(work.frames >= 5 && work.p50 <= MAX_WORK_P50 && work.p95 <= MAX_WORK_P95, `travail du jeu par image pendant le coup : médiane ${work.p50.toFixed(1)} ms (max ${MAX_WORK_P50}), 95 % sous ${work.p95.toFixed(1)} ms (max ${MAX_WORK_P95}), ${work.frames} images`)) {
+    const js = await page.evaluate(() => ({ dpr: devicePixelRatio, w: innerWidth, h: innerHeight, canvas: [...document.querySelectorAll('canvas')].map((c) => `${c.className}:${c.width}x${c.height}`), plateau: window.__kevphare.drawn() }));
     console.log(`      diagnostic : ${JSON.stringify(js)}`);
-    for (const sel of ['.play-backdrop', '.board', '.hud', '.screen > :not(.play-backdrop):not(.board)']) {
-      await page.evaluate((s) => document.querySelectorAll(s).forEach((e) => (e.style.visibility = 'hidden')), sel);
-      console.log(`      sans ${sel} : ${(await measureFps(page)).toFixed(1)} images/s`);
-      await page.evaluate((s) => document.querySelectorAll(s).forEach((e) => (e.style.visibility = '')), sel);
-    }
   }
 
   // Bouton retour en plein niveau : pause (l'appli ne se ferme pas) ; une deuxième fois : on rejoue.
