@@ -71,8 +71,10 @@ export async function back() {
 }
 
 /** Toucher réel au centre d'un élément (amené à l'écran d'abord). `holdMs` : doigt maintenu.
- * Sans attendre la fin si `background` (pour lire l'état du jeu pendant l'appui). */
-export async function tapOn(page, sel, { holdMs = 0, background = false, fx = 0.5, fy = 0.5 } = {}) {
+ * Sans attendre la fin si `background` (pour lire l'état du jeu pendant l'appui). `siPresent` :
+ * l'élément peut avoir disparu entre-temps (un toucher précédent, traité en retard, l'a fermé) ;
+ * on ne touche rien et ce n'est pas un échec (renvoie null). */
+export async function tapOn(page, sel, { holdMs = 0, background = false, fx = 0.5, fy = 0.5, siPresent = false } = {}) {
   await front();
   // « text=Jouer » : le bouton (ou lien) visible dont le texte commence par « Jouer »
   const find = (s) => (s.startsWith('text=') ? [...document.querySelectorAll('button, a, [role=button]')].find((e) => e.offsetParent && e.textContent.trim().startsWith(s.slice(5))) : document.querySelector(s));
@@ -90,6 +92,10 @@ export async function tapOn(page, sel, { holdMs = 0, background = false, fx = 0.
     },
     [find.toString(), sel, fx, fy],
   );
+  if (!r && siPresent) {
+    console.log(`      ${sel} déjà fermé : pas de toucher`);
+    return null;
+  }
   if (!r) return check(false, `élément ${sel} absent`);
   const p = await screenPoint(page, r.x, r.y);
   console.log(`      toucher ${sel} à ${p.x},${p.y} px (sous le doigt : ${r.hit})`);
