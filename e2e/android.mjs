@@ -16,6 +16,8 @@ const APK = process.argv[2] || 'android/app/build/outputs/apk/debug/app-debug.ap
 const ecran = (nom) => document.querySelector('#screen')?.dataset.current === nom;
 const fenetre = (sel) => !!document.querySelector(`.modal:not(.out) ${sel}`);
 const sansFenetre = () => !document.querySelector('.modal:not(.out)') && !document.querySelector('.dialogue:not(.out)');
+/** Écran affiché, sans fenêtre ni dialogue par-dessus (fonction lue dans la page : tout y est). */
+const auCalme = (nom) => document.querySelector('#screen')?.dataset.current === nom && !document.querySelector('.modal:not(.out)') && !document.querySelector('.dialogue:not(.out)');
 const coups = (page) => page.evaluate(() => document.querySelector('[data-testid=moves]')?.textContent ?? '');
 
 /** Bouton retour, puis attente de l'état attendu. */
@@ -23,6 +25,17 @@ async function retourVers(page, libelle, fn, arg = null) {
   await back();
   if (await until(page, libelle, fn, 8000, arg)) check(true, libelle);
   else await diag(libelle);
+}
+
+/** Toucher qui ouvre une fenêtre ; recommencé si l'émulateur lent l'a avalé. */
+async function ouvrir(page, sel, libelle, fn, arg) {
+  for (let essai = 1; essai <= 3; essai++) {
+    await tapOn(page, sel);
+    if (await page.waitForFunction(fn, arg, { timeout: 5000 }).then(() => true, () => false)) return check(true, libelle);
+    console.log(`      essai ${essai} : ${libelle} pas encore là`);
+  }
+  check(false, libelle);
+  await diag(libelle);
 }
 
 /** Passe les dialogues de l'histoire au doigt (bouton « Passer »). */
@@ -63,9 +76,8 @@ try {
   await shot('1-titre');
 
   // Réglages au doigt ; le retour les referme sans quitter l'appli.
-  await tapOn(page, '[data-testid=title-settings]');
-  await until(page, 'réglages au toucher', fenetre, 8000, '.settings-card');
-  await retourVers(page, 'retour sur les réglages : la fenêtre se ferme (on reste au titre)', () => ecran('title') && !document.querySelector('.modal:not(.out)'));
+  await ouvrir(page, '[data-testid=title-settings]', 'réglages au toucher', fenetre, '.settings-card');
+  await retourVers(page, 'retour sur les réglages : la fenêtre se ferme (on reste au titre)', auCalme, 'title');
 
   // Arrivée sur l'île : le dialogue de l'histoire ne se ferme pas au retour (on ne rate pas l'histoire).
   await tapOn(page, '[data-testid=title-play]');
@@ -85,18 +97,15 @@ try {
   await passerDialogues(page);
 
   // Carte des niveaux et présentation du niveau : le retour les referme.
-  await tapOn(page, '[data-testid=open-levels]');
-  await until(page, 'carte des niveaux', fenetre, 8000, '.levels-card');
-  await retourVers(page, 'retour sur la carte des niveaux : elle se ferme', () => ecran('home') && sansFenetre());
-  await tapOn(page, '[data-testid=play-next]');
-  await until(page, 'présentation du niveau 1', fenetre, 8000, '[data-testid=intro-play]');
-  await retourVers(page, 'retour sur la présentation du niveau : elle se ferme', () => ecran('home') && sansFenetre());
-  await tapOn(page, '[data-testid=play-next]');
-  await until(page, 'présentation du niveau 1', fenetre, 8000, '[data-testid=intro-play]');
+  await ouvrir(page, '[data-testid=open-levels]', 'carte des niveaux au toucher', fenetre, '.levels-card');
+  await retourVers(page, 'retour sur la carte des niveaux : elle se ferme', auCalme, 'home');
+  await ouvrir(page, '[data-testid=play-next]', 'présentation du niveau 1 au toucher', fenetre, '[data-testid=intro-play]');
+  await retourVers(page, 'retour sur la présentation du niveau : elle se ferme', auCalme, 'home');
+  await ouvrir(page, '[data-testid=play-next]', 'présentation du niveau 1, de nouveau', fenetre, '[data-testid=intro-play]');
   await tapOn(page, '.modal:not(.out) [data-testid=intro-play]');
   if (!(await until(page, 'niveau 1 ouvert', ecran, 15000, 'play'))) throw new Error("le niveau ne s'est pas ouvert");
   await passerDialogues(page);
-  await until(page, 'plateau au repos', () => sansFenetre() && !window.__kevphare.busy(), 15000);
+  await until(page, 'plateau au repos', () => !document.querySelector('.modal:not(.out)') && !document.querySelector('.dialogue:not(.out)') && !window.__kevphare.busy(), 15000);
   await sleep(800);
   await shot('4-plateau');
 
@@ -119,7 +128,7 @@ try {
   // Bouton retour en plein niveau : pause (l'appli ne se ferme pas) ; une deuxième fois : on rejoue.
   await retourVers(page, "retour en plein niveau : pause (l'appli ne se ferme pas)", fenetre, '[data-testid=pause-resume]');
   await shot('5-pause');
-  await retourVers(page, 'retour sur la pause : le niveau reprend', () => ecran('play') && sansFenetre());
+  await retourVers(page, 'retour sur la pause : le niveau reprend', auCalme, 'play');
 
   // Arrière-plan (bouton accueil) : le niveau se met en pause, la progression reste enregistrée.
   await homeAndBack();
