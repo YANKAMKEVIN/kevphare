@@ -280,3 +280,7 @@ button:disabled { cursor: default; }
 /* Appli Android : le décor derrière le plateau reste fixe pendant un niveau (ses vagues, nuages
    et faisceaux animés en fusion « screen » coûtaient des images par seconde aux petits téléphones). */
 .natif .play-backdrop *, .natif .play-backdrop *::before, .natif .play-backdrop *::after { animation-play-state: paused !important; }
+/* L'ombre portée du plateau est un flou recalculé à chaque image tant que les pièces spéciales
+   scintillent : sans carte graphique (rendu logiciel des petits téléphones), c'était l'essentiel
+   du coût d'une image. */
+.natif .board { filter: none; }
