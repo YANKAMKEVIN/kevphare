@@ -128,7 +128,7 @@ try {
     const js = await page.evaluate(() => new Promise((res) => {
       const t = [];
       let n = 0;
-      const f = () => { const a = performance.now(); queueMicrotask(() => t.push(performance.now() - a)); if (++n < 6) requestAnimationFrame(f); else res({ dpr: devicePixelRatio, w: innerWidth, h: innerHeight, canvas: [...document.querySelectorAll('canvas')].map((c) => `${c.className}:${c.width}x${c.height}`), anims: document.getAnimations().filter((x) => x.playState === 'running').length }); };
+      const f = () => { const a = performance.now(); queueMicrotask(() => t.push(performance.now() - a)); if (++n < 6) requestAnimationFrame(f); else res({ dpr: devicePixelRatio, w: innerWidth, h: innerHeight, canvas: [...document.querySelectorAll('canvas')].map((c) => `${c.className}:${c.width}x${c.height}`), anims: document.getAnimations().filter((x) => x.playState === 'running').length, plateau: window.__kevphare.drawn() }); };
       requestAnimationFrame(f);
     }));
     console.log(`      diagnostic : ${JSON.stringify(js)}`);

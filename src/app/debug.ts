@@ -1,4 +1,5 @@
 import { listMoves } from '../core/moves';
+import type { Special } from '../core/types';
 import type { App } from './app';
 
 /** Accroches pour les tests de bout en bout (Playwright) : lecture d'état et coups du bot. */
@@ -27,6 +28,32 @@ export function installDebug(app: App): void {
     },
     /** Curseur clavier du plateau (null quand on joue au doigt ou à la souris). */
     cursor: () => app.session?.view.cursor ?? null,
+    /** Transforme la pièce d'une case en objet spécial (test du redessin partiel au repos). */
+    special: (x: number, y: number, kind: Special) => {
+      const s = app.session;
+      const t = s?.game.board.at(x, y)?.tile;
+      if (!s || !t) return false;
+      t.special = kind;
+      s.view.sync();
+      return true;
+    },
+    /** Images du plateau dessinées en entier / seulement sur les cases qui battent. */
+    drawn: () => (app.session ? { ...app.session.view.drawn, share: app.session.view.pulseShare } : null),
+    /**
+     * Le canvas au repos (images partielles successives) est-il identique, pixel par pixel, à un
+     * dessin complet au même instant ? Renvoie le nombre d'octets qui diffèrent de plus de 2.
+     */
+    pulseDiff: () => {
+      const v = app.session?.view;
+      if (!v) return -1;
+      const { width: w, height: h } = v.canvas;
+      const a = v.ctx.getImageData(0, 0, w, h).data;
+      v.draw();
+      const b = v.ctx.getImageData(0, 0, w, h).data;
+      let n = 0;
+      for (let i = 0; i < a.length; i++) if (Math.abs((a[i] ?? 0) - (b[i] ?? 0)) > 2) n++;
+      return n;
+    },
     swap: async (ax: number, ay: number, bx: number, by: number) => (app.session ? app.session.trySwap({ x: ax, y: ay }, { x: bx, y: by }) : false),
   };
   (window as unknown as { __kevphare: typeof api }).__kevphare = api;

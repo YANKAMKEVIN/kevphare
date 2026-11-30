@@ -1,153 +1,27 @@
 import { TILE_TONES } from '../art/palette';
-import type { Board } from '../core/board';
 import type { ClearEvent, ConvertEvent, FallEvent, GameEvent, ShuffleEvent, SwapEvent } from '../core/events';
-import type { Move, Pos, Special } from '../core/types';
-import { BoardAtlas, drawCursor, drawSelection, renderBoardBackground } from './boardArt';
-import { Fx } from './fx';
+import type { Pos } from '../core/types';
+import { BoardCanvas, type Sprite } from './boardCanvas';
 import { FrameLoop } from './loop';
-import { TileAtlas } from './tileArt';
-import { ease, Tweens } from './tween';
+import { ease } from './tween';
 
 /** Sons demandés par le rendu (branchés sur le moteur audio par l'application). */
 export type Sfx = 'swap' | 'nope' | 'pop' | 'rocket' | 'bomb' | 'phare' | 'crate' | 'sand' | 'land' | 'special' | 'shuffle';
 
-interface Sprite {
-  id: number;
-  color: number;
-  special: Special;
-  x: number;
-  y: number;
-  scale: number;
-  alpha: number;
-}
-
 const PRAISE = ['', '', 'Bien !', 'Superbe !', 'Magnifique !', 'Lumineux !'];
 
-export class BoardView {
-  readonly ctx: CanvasRenderingContext2D;
-  readonly tweens = new Tweens();
-  readonly fx = new Fx();
-  board: Board;
-  cell = 40;
-  private ox = 0;
-  private oy = 0;
-  private dpr = 1;
-  private cssW = 0;
-  private cssH = 0;
-  private tiles: TileAtlas | null = null;
-  private art: BoardAtlas | null = null;
-  private bg: HTMLCanvasElement | null = null;
-  private sprites = new Map<number, Sprite>();
-  private sand: number[] = [];
-  private crate: number[] = [];
-  private net: number[] = [];
-  private shake = 0;
-  private time = 0;
-  private dirty = true;
+/** Plateau animé : boucle d'images et animation des événements d'un coup. */
+export class BoardView extends BoardCanvas {
   private readonly loop = new FrameLoop((now, dt) => {
     this.time += dt;
     this.tweens.update(now);
     this.fx.update(dt);
     this.shake *= Math.pow(0.002, dt);
-    if (this.needsDraw()) this.draw();
+    const r = this.needsDraw();
+    if (r === 'full') this.draw();
+    else if (r === 'pulse') this.drawPulses();
   });
-  private sel: Pos | null = null;
-  private cur: Pos | null = null;
-  private hintMove: Move | null = null;
   onSfx: (s: Sfx, cascade?: number) => void = () => undefined;
-
-  constructor(
-    readonly canvas: HTMLCanvasElement,
-    board: Board,
-  ) {
-    this.ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
-    this.board = board;
-  }
-
-  get selected(): Pos | null {
-    return this.sel;
-  }
-
-  set selected(p: Pos | null) {
-    this.sel = p;
-    this.dirty = true;
-  }
-
-  /** Curseur du clavier (null quand on joue au doigt ou à la souris). */
-  get cursor(): Pos | null {
-    return this.cur;
-  }
-
-  set cursor(p: Pos | null) {
-    this.cur = p;
-    this.dirty = true;
-  }
-
-  get hint(): Move | null {
-    return this.hintMove;
-  }
-
-  set hint(m: Move | null) {
-    this.hintMove = m;
-    this.dirty = true;
-  }
-
-  set speed(v: number) {
-    this.tweens.speed = v;
-  }
-
-  /** Adapte la taille du canvas et la taille des cases à l'espace disponible. */
-  resize(cssW: number, cssH: number): void {
-    const b = this.board;
-    this.dpr = Math.min(2, window.devicePixelRatio || 1);
-    this.cell = Math.max(24, Math.floor(Math.min(cssW / (b.w + 0.4), cssH / (b.h + 0.4))));
-    this.cssW = Math.round(this.cell * (b.w + 0.4));
-    this.cssH = Math.round(this.cell * (b.h + 0.4));
-    this.ox = this.cell * 0.2;
-    this.oy = this.cell * 0.2;
-    this.canvas.width = Math.round(this.cssW * this.dpr);
-    this.canvas.height = Math.round(this.cssH * this.dpr);
-    this.canvas.style.width = `${this.cssW}px`;
-    this.canvas.style.height = `${this.cssH}px`;
-    const px = Math.round(this.cell * this.dpr);
-    this.tiles = new TileAtlas(px);
-    this.art = new BoardAtlas(px);
-    this.bg = renderBoardBackground(b, this.art, this.canvas.width, this.canvas.height, this.dpr, this.cell, this.ox);
-    this.dirty = true;
-  }
-
-  /** Recopie exactement l'état de la grille (après chaque coup, par sécurité). */
-  sync(board: Board = this.board): void {
-    this.board = board;
-    this.sprites.clear();
-    board.cells.forEach((c) => {
-      if (c.tile) this.sprites.set(c.tile.id, { id: c.tile.id, color: c.tile.color, special: c.tile.special, x: c.x, y: c.y, scale: 1, alpha: 1 });
-    });
-    this.sand = board.cells.map((c) => c.sand);
-    this.crate = board.cells.map((c) => c.crate);
-    this.net = board.cells.map((c) => c.net);
-    this.dirty = true;
-  }
-
-  /** Case sous un point de l'écran (coordonnées client), ou null. */
-  cellAt(clientX: number, clientY: number): Pos | null {
-    const r = this.canvas.getBoundingClientRect();
-    const x = Math.floor((clientX - r.left - this.ox) / this.cell);
-    const y = Math.floor((clientY - r.top - this.oy) / this.cell);
-    const c = this.board.at(x, y);
-    return c && !c.void ? { x, y } : null;
-  }
-
-  /** Centre d'une case en coordonnées client (tests de bout en bout). */
-  clientCenter(x: number, y: number): { x: number; y: number } {
-    const r = this.canvas.getBoundingClientRect();
-    const [cx, cy] = this.center(x, y);
-    return { x: r.left + cx, y: r.top + cy };
-  }
-
-  private center(x: number, y: number): [number, number] {
-    return [this.ox + (x + 0.5) * this.cell, this.oy + (y + 0.5) * this.cell];
-  }
 
   private spriteAt(p: Pos): Sprite | undefined {
     for (const s of this.sprites.values()) if (Math.round(s.x) === p.x && Math.round(s.y) === p.y && s.alpha > 0) return s;
@@ -322,75 +196,9 @@ export class BoardView {
     return this.loop.active;
   }
 
-  /**
-   * Faut-il redessiner ? Au repos (aucune animation, aucun objet spécial qui pulse, pas d'indice),
-   * on ne redessine pas : le canvas garde sa dernière image et le téléphone économise sa batterie.
-   */
-  private needsDraw(): boolean {
-    if (this.dirty || this.tweens.active || this.fx.active || this.shake > 0.3 || this.hint) {
-      this.dirty = false;
-      return true;
-    }
-    for (const s of this.sprites.values()) if (s.special !== 'none') return true;
-    return false;
-  }
-
-  /** Demande un rendu à la prochaine image (sélection, redimensionnement…). */
-  invalidate(): void {
-    this.dirty = true;
-  }
-
   stop(): void {
     this.loop.stop();
     this.tweens.halt();
     this.fx.clear();
-  }
-
-  draw(): void {
-    const { ctx, cell: c } = this;
-    if (!this.tiles || !this.art || !this.bg) return;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    const sx = this.shake > 0.3 ? (Math.random() - 0.5) * this.shake : 0;
-    const sy = this.shake > 0.3 ? (Math.random() - 0.5) * this.shake : 0;
-    ctx.setTransform(this.dpr, 0, 0, this.dpr, sx * this.dpr, sy * this.dpr);
-    ctx.drawImage(this.bg, 0, 0, this.cssW, this.cssH);
-    const b = this.board;
-    for (let i = 0; i < b.cells.length; i++) {
-      const x = this.ox + (i % b.w) * c;
-      const y = this.oy + Math.floor(i / b.w) * c;
-      const sand = this.sand[i] ?? 0;
-      if (sand > 0) ctx.drawImage(this.art.sand[Math.min(2, sand) - 1] as HTMLCanvasElement, x, y, c, c);
-      const crate = this.crate[i] ?? 0;
-      if (crate > 0) ctx.drawImage(this.art.crate[Math.min(2, crate) - 1] as HTMLCanvasElement, x, y, c, c);
-    }
-    if (this.sel) drawSelection(ctx, this.ox + this.sel.x * c, this.oy + this.sel.y * c, c);
-    const hintOn = this.hint ? Math.sin(this.time * 6) * 0.5 + 0.5 : 0;
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, this.oy - c * 0.1, this.cssW, this.cssH);
-    ctx.clip();
-    for (const s of this.sprites.values()) {
-      if (s.alpha <= 0 || s.scale <= 0) continue;
-      let scale = s.scale;
-      if (this.hint && ((Math.round(s.x) === this.hint.a.x && Math.round(s.y) === this.hint.a.y) || (Math.round(s.x) === this.hint.b.x && Math.round(s.y) === this.hint.b.y))) {
-        scale *= 1 + hintOn * 0.12;
-      }
-      if (s.special !== 'none') scale *= 1 + Math.sin(this.time * 4 + s.id) * 0.03;
-      const img = this.tiles.get(s.color, s.special);
-      // Pas de tableau temporaire par pièce et par image : calcul en ligne du centre.
-      const px = this.ox + (s.x + 0.5) * c;
-      const py = this.oy + (s.y + 0.5) * c;
-      const size = c * scale;
-      ctx.globalAlpha = s.alpha;
-      ctx.drawImage(img, px - size / 2, py - size / 2, size, size);
-    }
-    ctx.restore();
-    ctx.globalAlpha = 1;
-    for (let i = 0; i < b.cells.length; i++) {
-      if ((this.net[i] ?? 0) > 0) ctx.drawImage(this.art.net, this.ox + (i % b.w) * c, this.oy + Math.floor(i / b.w) * c, c, c);
-    }
-    if (this.cur) drawCursor(ctx, this.ox + this.cur.x * c, this.oy + this.cur.y * c, c);
-    this.fx.draw(ctx, this.cssW, this.cssH, c);
   }
 }
