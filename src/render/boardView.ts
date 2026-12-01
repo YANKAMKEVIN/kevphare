@@ -4,6 +4,7 @@ import type { Pos } from '../core/types';
 import { BoardCanvas, type Sprite } from './boardCanvas';
 import { FrameWork } from './frameWork';
 import { FrameLoop } from './loop';
+import { estimateMs, paceSpeed } from './timing';
 import { ease } from './tween';
 
 /** Sons demandés par le rendu (branchés sur le moteur audio par l'application). */
@@ -34,8 +35,20 @@ export class BoardView extends BoardCanvas {
     return undefined;
   }
 
-  async play(events: GameEvent[]): Promise<void> {
+  /**
+   * Anime les événements d'un coup. Avec `budgetMs`, l'animation accélère autant qu'il faut pour
+   * tenir dans ce temps (bouquet final : il ne fait jamais attendre le joueur).
+   */
+  async play(events: GameEvent[], budgetMs?: number): Promise<void> {
+    const base = this.speed;
+    const t0 = performance.now();
+    let rest = budgetMs === undefined ? 0 : estimateMs(events);
     for (const ev of events) {
+      if (budgetMs !== undefined) {
+        // Un toucher a pu tout abréger entre-temps (vitesse 0) : on ne relance pas l'animation.
+        if (this.speed > 0) this.speed = paceSpeed(base, budgetMs - (performance.now() - t0), rest);
+        rest -= estimateMs([ev]);
+      }
       if (ev.kind === 'swap') await this.animSwap(ev);
       else if (ev.kind === 'clear') await this.animClear(ev);
       else if (ev.kind === 'fall') await this.animFall(ev);

@@ -29,7 +29,13 @@ test('captures de référence des écrans principaux', async ({ page }, info) =>
   await page.evaluate(() => document.fonts.ready);
   await shot('titre');
   await page.getByTestId('title-play').click();
-  if (await page.getByTestId('dialogue').count()) await shot('dialogue');
+  // Premier lancement : le niveau 1 s'ouvre tout de suite, avec la main qui montre le geste.
+  await expect(page.getByTestId('coach')).toBeVisible();
+  await shot('premier-niveau');
+  await page.getByTestId('pause').click();
+  await page.getByTestId('pause-quit').click();
+  await expect(page.getByTestId('dialogue')).toBeVisible();
+  await shot('dialogue');
   await skipDialogues(page);
   await expect(page.locator('[data-screen=home]')).toBeVisible();
   await shot('ile');

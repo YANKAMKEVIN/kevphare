@@ -4,6 +4,7 @@ import { Sound } from '../audio/sound';
 import { hashSeed } from '../core/rng';
 import { getLevel } from '../data/levels';
 import { CHAPTERS, ENDING, type Task, TASKS, tasksOf } from '../data/story';
+import { nextReward, performanceLine, victoryTitle } from '../meta/praise';
 import { chapterComplete, completeTask, currentChapter, gameFinished, isLevelUnlocked, recordLevel } from '../meta/progress';
 import { freshSave, type SaveData, type Settings } from '../save/schema';
 import { type KeyValue, MemoryKV, SaveStore } from '../save/store';
@@ -11,7 +12,8 @@ import { playDialogue } from '../ui/dialogue';
 import { clear, delay, h } from '../ui/dom';
 import { focusScreen, holdingFocus } from '../ui/focus';
 import { homeScreen, revealTask } from '../ui/home';
-import { levelGrid, levelIntro, pauseModal, resultModal, settingsModal, toast } from '../ui/modals';
+import { levelGrid, levelIntro, pauseModal, settingsModal, toast } from '../ui/modals';
+import { resultModal } from '../ui/result';
 import { endingScreen, titleScreen } from '../ui/title';
 import { Session, type SessionEnd } from './session';
 
@@ -120,7 +122,9 @@ export class App {
         () => {
           this.sound.unlock();
           this.sound.sfx('tap');
-          void this.enterIsland();
+          // Tout premier lancement : on joue d'abord. L'histoire et l'île arrivent après le niveau 1.
+          if (this.firstRun) void this.openLevel(1, true);
+          else void this.enterIsland();
         },
         () => settingsModal(this.overlay, this.save.settings, this.toggleSetting, () => this.resetProgress()),
       ),
@@ -142,6 +146,11 @@ export class App {
       this.save = { ...this.save, seen: [...this.save.seen, key] };
       this.persist();
     }
+  }
+
+  /** Rien n'a encore été joué ni lu : le premier toucher doit mener droit au plateau. */
+  get firstRun(): boolean {
+    return Object.keys(this.save.levels).length === 0 && this.save.seen.length === 0 && Object.keys(this.save.attempts).length === 0;
   }
 
   async enterIsland(): Promise<void> {
@@ -229,6 +238,8 @@ export class App {
       backdropLayers: natif ? [flatBackdrop(level.chapter, progress)] : sceneLayers(level.chapter, progress),
       onEnd: (r) => void this.levelEnded(id, r),
       onPause: () => void this.pause(id),
+      // Le niveau 1 s'apprend en jouant, tant qu'il n'a pas été gagné.
+      coach: id === 1 && !this.save.levels['1'] ? level.tip : undefined,
     });
     this.session = session;
     this.show(session.el);
@@ -237,7 +248,7 @@ export class App {
 
   private async pause(id: number): Promise<void> {
     const choice = await pauseModal(this.overlay, this.save.settings, this.toggleSetting);
-    if (choice === 'quit') this.showHome();
+    if (choice === 'quit') await this.enterIsland();
     if (choice === 'retry') await this.openLevel(id, true);
   }
 
@@ -247,9 +258,19 @@ export class App {
       this.save = recordLevel(this.save, id, r.stars, r.score);
       this.persist();
     }
+    const attempt = this.save.attempts[String(id)] ?? 1;
+    const newBest = r.won && prevBest > 0 && r.score > prevBest;
     const choice = await resultModal(
       this.overlay,
-      { won: r.won, stars: r.stars, score: r.score, level: id, goals: r.game.goals(), newBest: r.won && prevBest > 0 && r.score > prevBest },
+      {
+        won: r.won,
+        stars: r.stars,
+        score: r.score,
+        goals: r.game.goals(),
+        title: r.won ? victoryTitle(r.stars, id, attempt) : r.game.movesLeft > 0 ? 'Grille bloquée' : 'Plus de coups…',
+        line: r.won ? performanceLine({ stars: r.stars, movesSpared: r.movesSpared, attempt, newBest }) : 'Il te manquait :',
+        reward: r.won ? nextReward(this.save) : null,
+      },
       (i) => this.sound.sfx('star', i),
     );
     if (choice === 'retry') {
@@ -257,8 +278,8 @@ export class App {
       return;
     }
     this.viewChapter = null;
-    this.showHome();
     const remaining = TASKS.find((t) => !this.save.tasks.includes(t.id));
+    await this.enterIsland();
     if (r.won && remaining && choice === 'next') toast(this.overlay, 'Dépense tes étoiles pour restaurer l’île !');
   }
 

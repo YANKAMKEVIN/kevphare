@@ -7,10 +7,13 @@ declare global {
       save: () => { levels: Record<string, { stars: number; score: number }>; tasks: string[]; seen: string[] };
       level: () => { id: number; status: string; moves: number; score: number } | null;
       busy: () => boolean;
+      coaching: () => boolean;
+      celebration: () => number;
       looping: () => boolean;
       ticking: () => boolean;
       botMove: () => Promise<boolean>;
       botMoveEnds: () => boolean;
+      worstMove: () => Promise<boolean>;
       setSpeed: (v: number) => void;
       validMove: () => { a: { x: number; y: number }; b: { x: number; y: number } } | null;
       validCells: () => { a: { x: number; y: number }; b: { x: number; y: number } } | null;
@@ -29,6 +32,10 @@ export async function newGame(page: Page, extra = '', fast = true): Promise<void
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`/?reset${fast ? '&fast' : ''}&seed=4242${extra}`);
   await page.getByTestId('title-play').click();
+  // Premier lancement : « Jouer » mène droit au niveau 1. Les parcours partent de l'île : on quitte ce niveau.
+  await expect(page.locator('[data-screen=play]')).toBeVisible();
+  await page.getByTestId('pause').click();
+  await page.getByTestId('pause-quit').click();
   await skipDialogues(page);
   await expect(page.locator('[data-screen=home]')).toBeVisible();
   (page as unknown as { __errors: string[] }).__errors = errors;

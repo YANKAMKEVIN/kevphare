@@ -89,6 +89,10 @@ export abstract class BoardCanvas {
     this.invalidate();
   }
 
+  get speed(): number {
+    return this.tweens.speed;
+  }
+
   set speed(v: number) {
     this.tweens.speed = v;
   }

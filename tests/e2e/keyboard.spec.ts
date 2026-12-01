@@ -25,6 +25,12 @@ test('une partie entière au clavier : titre, dialogue lu réplique par répliqu
   await page.keyboard.press('Tab');
   await expect(page.getByTestId('title-play')).toBeFocused();
   await page.keyboard.press('Enter');
+  // Premier lancement : le plateau du niveau 1 reçoit le focus ; Échap puis « Quitter » mènent à l'île.
+  await expect(page.getByTestId('board')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('pause-resume')).toBeFocused();
+  await page.getByTestId('pause-quit').focus();
+  await page.keyboard.press('Enter');
   // Le dialogue reçoit le focus et se lit à l'Entrée, sans passer l'histoire.
   await expect(page.getByTestId('dlg-box')).toBeFocused();
   const first = await page.locator('.dlg-text').textContent();
@@ -99,6 +105,11 @@ test('les fenêtres gardent le focus : Tab ne sort jamais vers l’écran derri�
 test('pendant un dialogue, l’île derrière est hors d’atteinte (pas de niveau ouvert par-dessus l’histoire)', async ({ page }) => {
   await page.goto('/?reset&fast&seed=4242');
   await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  // Premier lancement : niveau 1 ouvert ; on le quitte pour arriver sur l'île et son dialogue.
+  await expect(page.getByTestId('board')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await page.getByTestId('pause-quit').focus();
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('dlg-box')).toBeFocused();
   for (let i = 0; i < 12; i++) {

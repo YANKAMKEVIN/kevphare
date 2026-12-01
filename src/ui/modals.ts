@@ -1,5 +1,4 @@
 import type { PlayableLevel } from '../core/level';
-import type { GoalProgress } from '../core/game';
 import { LEVEL_COUNT } from '../data/levels';
 import type { SaveData, Settings } from '../save/schema';
 import { isLevelUnlocked } from '../meta/progress';
@@ -67,45 +66,10 @@ export function levelIntro(root: HTMLElement, level: PlayableLevel, best: number
         h('ul', { class: 'intro-goals' }, ...goals),
         h('p', { class: 'intro-moves' }, h('b', {}, String(level.moves)), ' coups'),
         level.tip ? h('p', { class: 'tip' }, level.tip) : '',
-        h('div', { class: 'row' }, btn('Retour', 'ghost', 'intro-back', () => finish(false)), btn('Jouer', 'primary', 'intro-play', () => finish(true))),
+        h('div', { class: 'col' }, btn('Jouer', 'primary big', 'intro-play', () => finish(true)), btn('Retour', 'ghost', 'intro-back', () => finish(false))),
       ],
       { onEscape: () => finish(false) },
     );
-  });
-}
-
-export function resultModal(
-  root: HTMLElement,
-  r: { won: boolean; stars: number; score: number; level: number; goals: GoalProgress[]; newBest: boolean },
-  onStar: (i: number) => void,
-): Promise<'next' | 'retry' | 'home'> {
-  return new Promise((resolve) => {
-    const done = (v: 'next' | 'retry' | 'home') => {
-      m.close();
-      resolve(v);
-    };
-    const stars = h('div', { class: 'stars-row big', role: 'img', 'aria-label': `${r.stars} étoile${r.stars > 1 ? 's' : ''} sur 3` }, ...[0, 1, 2].map(() => h('span', { 'aria-hidden': 'true' }, '★')));
-    const body: (Node | string)[] = r.won
-      ? [h('div', { class: 'ribbon gold' }, 'Bravo !'), stars, h('p', { class: 'score-line' }, 'Score ', h('b', { 'data-testid': 'final-score' }, r.score.toLocaleString('fr-FR'))), r.newBest ? h('p', { class: 'best' }, 'Nouveau record !') : '']
-      : [
-          h('div', { class: 'ribbon dusk' }, 'Plus de coups…'),
-          h('p', { class: 'lose-text' }, 'Il te manquait :'),
-          h('ul', { class: 'intro-goals' }, ...r.goals.filter((g) => !g.complete).map((g) => h('li', { class: 'intro-goal' }, h('img', { src: goalIcon(g.goal), alt: '', width: 40, height: 40 }), h('span', {}, `encore ${g.target - g.done}`)))),
-        ];
-    const row = r.won
-      ? h('div', { class: 'row' }, btn('Rejouer', 'ghost', 'result-retry', () => done('retry')), btn('Continuer', 'primary', 'result-next', () => done('next')))
-      : h('div', { class: 'row' }, btn('L’île', 'ghost', 'result-home', () => done('home')), btn('Réessayer', 'primary', 'result-retry', () => done('retry')));
-    const m = modal(root, r.won ? 'result win' : 'result lose', [...body, row]);
-    m.el.dataset.testid = r.won ? 'result-win' : 'result-lose';
-    if (r.won) {
-      [...stars.children].forEach((s, i) => {
-        if (i < r.stars)
-          window.setTimeout(() => {
-            s.classList.add('on');
-            onStar(i);
-          }, 350 + i * 380);
-      });
-    }
   });
 }
 
