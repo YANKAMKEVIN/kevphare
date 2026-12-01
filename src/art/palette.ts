@@ -13,7 +13,7 @@ export const TILE_TONES: readonly TileTone[] = [
   { name: 'Étoile de mer', base: '#ffb238', dark: '#b8580f', light: '#fff0a8', glow: '#ffc65c' },
   { name: 'Algue', base: '#45c77a', dark: '#14704a', light: '#c6f7d4', glow: '#6fe39b' },
   { name: 'Goutte', base: '#3aa6f2', dark: '#174f9c', light: '#d0eeff', glow: '#62c0ff' },
-  { name: 'Nacre', base: '#a77bf0', dark: '#4f2c9e', light: '#eadcff', glow: '#c39dff' },
+  { name: 'Nacre', base: '#8f5fe0', dark: '#3f2190', light: '#e6d6ff', glow: '#b494ff' },
   { name: 'Perle', base: '#efe7da', dark: '#8f7f6a', light: '#ffffff', glow: '#fff6e0' },
 ];
 

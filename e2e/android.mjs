@@ -101,8 +101,19 @@ try {
   await ouvrir(page, '[data-testid=title-settings]', 'réglages au toucher', fenetre, '.settings-card');
   await retourVers(page, 'retour sur les réglages : la fenêtre se ferme (on reste au titre)', auCalme, 'title');
 
+  // Premier lancement : « Jouer » ouvre tout de suite le niveau 1, la main fantôme montre le geste.
+  await jouerDepuisTitre(page, 'premier lancement : niveau 1 ouvert sans écran intermédiaire', () => document.querySelector('#screen')?.dataset.current === 'play' && !!document.querySelector('[data-testid=coach]'), 15000);
+  check(await page.evaluate(() => window.__kevphare.coaching() && !document.querySelector('.modal:not(.out)') && !document.querySelector('.dialogue:not(.out)')), 'premier lancement : main fantôme affichée, aucune fenêtre avant de jouer');
+  await shot('2a-premier-niveau');
+  // Retour : pause ; « Quitter le niveau » mène à l'île, où l'histoire commence.
+  await retourVers(page, 'retour pendant le premier niveau : pause', fenetre, '[data-testid=pause-quit]');
+  for (let essai = 1; essai <= 3; essai++) {
+    await tapOn(page, '.modal:not(.out) [data-testid=pause-quit]', { siPresent: true });
+    if (await page.waitForFunction(() => !!document.querySelector('.dialogue:not(.out)'), null, { timeout: 8000, polling: 200 }).then(() => true, () => false)) break;
+    console.log(`      essai ${essai} : le dialogue d'arrivée n'est pas encore là`);
+  }
   // Arrivée sur l'île : le dialogue de l'histoire ne se ferme pas au retour (on ne rate pas l'histoire).
-  await jouerDepuisTitre(page, "dialogue d'arrivée sur l'île", () => !!document.querySelector('.dialogue:not(.out)'), 10000);
+  check(await until(page, "dialogue d'arrivée sur l'île", () => !!document.querySelector('.dialogue:not(.out)'), 10000), "« Quitter le niveau » : dialogue d'arrivée sur l'île");
   await shot('2-dialogue');
   await back();
   await sleep(1200);

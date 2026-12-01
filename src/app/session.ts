@@ -8,6 +8,7 @@ import type { Sound } from '../audio/sound';
 import { BoardView } from '../render/boardView';
 import { attachInput } from '../render/input';
 import { attachKeyboard } from '../render/keyboard';
+import { Coach } from '../ui/coach';
 import { h } from '../ui/dom';
 import { Hud } from '../ui/hud';
 
@@ -15,8 +16,13 @@ export interface SessionEnd {
   won: boolean;
   score: number;
   stars: number;
+  /** Coups qu'il restait à l'instant où les objectifs ont été atteints (avant le feu d'artifice). */
+  movesSpared: number;
   game: Game;
 }
+
+/** Durée maximale du bouquet final : la fête entière (annonce, bouquet, pause) reste sous 2,5 s. */
+const FINALE_MS = 1500;
 
 /** Une partie à l'écran : relie le moteur, le rendu, les entrées et le HUD. */
 export class Session {
@@ -26,17 +32,20 @@ export class Session {
   readonly el: HTMLElement;
   private busy = false;
   private ended = false;
+  /** Durée de la fête de fin de niveau, du dernier coup résolu à la fenêtre de résultat (ms). */
+  celebrationMs = 0;
   private destroyed = false;
   private hintTimer = 0;
   private detach: () => void;
   private resizeObs: ResizeObserver;
   private layoutFrame = 0;
+  private coach: Coach | null = null;
 
   constructor(
     level: PlayableLevel,
     seed: number,
     private readonly sound: Sound,
-    private readonly opts: { speed: number; backdrop: string; backdropLayers: HTMLElement[]; onEnd: (r: SessionEnd) => void; onPause: () => void },
+    private readonly opts: { speed: number; backdrop: string; backdropLayers: HTMLElement[]; onEnd: (r: SessionEnd) => void; onPause: () => void; coach?: string },
   ) {
     this.game = new Game(level, seed);
     const pause = () => this.requestPause();
@@ -76,11 +85,41 @@ export class Session {
     if (r.width < 10 || r.height < 10) return;
     this.view.resize(r.width - 8, r.height - 8);
     this.view.draw();
+    if (this.opts.coach && !this.coach && !this.ended && this.game.movesUsed === 0) this.startCoach(this.opts.coach);
+    this.coach?.place();
   }
 
   start(): void {
     this.view.start();
     this.resetHint();
+  }
+
+  /** Coup montré par la main : un coup qui déplace une pièce de l'objectif et le fait avancer. */
+  private coachMove() {
+    const moves = listMoves(this.game.board);
+    const wanted = new Set(this.game.level.goals.flatMap((g) => (g.kind === 'collect' ? [g.color] : [])));
+    const color = (p: Pos) => this.game.board.at(p.x, p.y)?.tile?.color ?? -1;
+    const helps = (m: { a: Pos; b: Pos }) => {
+      const sim = this.game.clone();
+      sim.play(m.a, m.b);
+      return sim.goals().some((g) => g.done > 0);
+    };
+    return moves.find((m) => (wanted.has(color(m.a)) || wanted.has(color(m.b))) && helps(m)) ?? moves.find(helps) ?? moves[0];
+  }
+
+  private startCoach(text: string): void {
+    const m = this.coachMove();
+    if (m) this.coach = new Coach(this.el, this.view, m, text);
+  }
+
+  private endCoach(): void {
+    this.coach?.remove();
+    this.coach = null;
+  }
+
+  /** La main fantôme du premier niveau est-elle affichée ? (tests de bout en bout) */
+  get coaching(): boolean {
+    return this.coach !== null;
   }
 
   /** Le niveau est en cours (ni gagné, ni perdu, ni quitté) : la pause est possible. */
@@ -119,6 +158,7 @@ export class Session {
     this.resetHint();
     try {
       const r = this.game.play(a, b);
+      if (r.valid) this.endCoach();
       await this.view.play(r.events);
       if (this.destroyed) return r.valid;
       this.hud.update();
@@ -153,19 +193,29 @@ export class Session {
 
   private async finish(): Promise<void> {
     this.ended = true;
+    const t0 = performance.now();
     window.clearTimeout(this.hintTimer);
     const won = this.game.status === 'won';
+    const movesSpared = this.game.movesLeft;
     if (won) {
       this.sound.sfx('win');
       this.view.fx.text('Objectifs atteints !', this.view.canvas.clientWidth / 2, this.view.canvas.clientHeight / 2, this.view.cell * 0.85, '#ffd27a');
-      await this.view.tweens.wait(700);
+      // La fête est courte et n'attend pas le joueur : un toucher l'abrège, et le bouquet accélère
+      // pour tenir en moins de deux secondes (avec 13 coups d'avance, il durait plus de 13 s).
+      const hurry = () => {
+        this.view.speed = 0;
+        this.view.tweens.flush();
+      };
+      this.el.addEventListener('pointerdown', hurry);
+      await this.view.tweens.wait(450);
       const events = this.game.finale();
       if (events.length) {
         this.view.fx.text('Feu d’artifice !', this.view.canvas.clientWidth / 2, this.view.canvas.clientHeight * 0.3, this.view.cell * 0.8, '#9fe3ff');
-        await this.view.play(events);
+        await this.view.play(events, FINALE_MS);
         this.hud.update();
       }
-      await this.view.tweens.wait(400);
+      await this.view.tweens.wait(250);
+      this.el.removeEventListener('pointerdown', hurry);
     } else {
       this.sound.sfx('lose');
       // Défaite avec des coups restants : la grille est bloquée (sortie de secours du remélange).
@@ -173,11 +223,13 @@ export class Session {
       await this.view.tweens.wait(500);
     }
     if (this.destroyed) return;
-    this.opts.onEnd({ won, score: this.game.score, stars: this.game.starsFor(), game: this.game });
+    this.celebrationMs = performance.now() - t0;
+    this.opts.onEnd({ won, score: this.game.score, stars: this.game.starsFor(), movesSpared, game: this.game });
   }
 
   destroy(): void {
     this.destroyed = true;
+    this.coach?.el.remove();
     window.clearTimeout(this.hintTimer);
     this.detach();
     this.resizeObs.disconnect();

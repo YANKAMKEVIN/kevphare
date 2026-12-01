@@ -31,8 +31,9 @@ test('téléphone couché : tous les boutons sont atteignables et le plateau gar
   await expect(page.locator('.levels-card')).toHaveCount(0);
   await page.getByTestId('play-next').tap();
   await page.getByTestId('intro-play').tap();
+  // Le plateau prend sa taille à l'image suivante : on l'attend au lieu de le mesurer trop tôt.
+  await expect.poll(async () => (await page.getByTestId('board').boundingBox())?.height ?? 0).toBeGreaterThan(300);
   const board = await page.getByTestId('board').boundingBox();
-  expect(board!.height).toBeGreaterThan(300);
   expect(board!.y + board!.height).toBeLessThanOrEqual(h);
   await page.getByTestId('pause').tap();
   // La fenêtre de pause dépasse la hauteur de l'écran : elle défile jusqu'à « Quitter le niveau ».

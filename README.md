@@ -14,7 +14,9 @@ Maëlle revient sur l'île de son enfance : depuis que le vieux phare s'est éte
 - **Objets spéciaux** : 4 en ligne → Fusée (ligne ou colonne), L ou T → Bombe (3×3), 5 en ligne → Phare (efface une couleur).
 - **Combinaisons** : Fusée + Fusée (croix), Fusée + Bombe (3 lignes et 3 colonnes), Bombe + Bombe (5×5), Phare + objet (toute une couleur transformée), Phare + Phare (tout le plateau).
 - **Obstacles** : sable (1 ou 2 couches), caisses (1 ou 2 coups), filets.
-- **Feu d'artifice final** : chaque coup restant devient une fusée qui rapporte des points.
+- **Feu d'artifice final** : chaque coup restant devient une fusée qui rapporte des points. Il tient en moins de deux secondes, et un toucher l'abrège.
+- **On joue tout de suite** : au premier lancement, « Jouer » ouvre directement le niveau 1. Une main fantôme refait le geste sur un coup éclairé, le reste s'assombrit. L'histoire et l'île arrivent après ce premier niveau.
+- **Victoire qui parle** : huit titres selon les étoiles, une phrase qui nomme la performance (« Objectifs atteints avec 9 coups d'avance »), le score qui défile, puis la prochaine rénovation et ce qu'il manque pour l'obtenir.
 - **Illustrations peintes** façon papier découpé (décors abîmés puis restaurés, portraits, écran titre), générées pour le jeu dans `art/` puis optimisées (~2 Mo au total, chargées à la demande), avec un repli entièrement dessiné par le code si une image manque.
 - Musique et sons **synthétisés en direct** (aucun fichier audio), mouvements réduits, jeu au doigt (glisser ou toucher-toucher) et à la souris.
 - **Jouable entièrement au clavier** : flèches pour déplacer le curseur sur le plateau, Entrée ou Espace pour prendre une pièce puis une flèche pour l'échanger, Échap ou P pour la pause ; dialogues lus à l'Entrée, fenêtres qui gardent le focus et se ferment à Échap.
@@ -57,7 +59,9 @@ open ios/App/App.xcodeproj
 | **Clavier et téléphone couché** : partie jouée au clavier du titre au premier coup, focus gardé dans les fenêtres et dialogues, Échap ; tous les boutons atteignables en paysage | `npm run test:e2e` |
 | **Comparaison pixel à pixel** du plateau peint (canvas seul, sans police) avec une image de référence, téléphone et bureau (`npx playwright test visual --update-snapshots` après un changement voulu) | `npm run test:e2e` |
 | **Plateau au repos** : rien n'est redessiné sans animation ; avec un objet spécial ou l'indice, seules leurs cases sont repeintes, et le canvas reste identique au pixel près à un dessin complet (densité de pixels entière et fractionnaire, après un coup animé) | `npm run test:e2e` |
-| **Captures de référence** des écrans principaux (titre, dialogue, île, intro, plateau, pause, résultat) sur téléphone et bureau, avec contrôle que chaque écran est bien peint ; artefact `captures` de la CI, copie téléphone dans [`docs/captures/`](docs/captures/) | `npm run test:e2e` |
+| **Grille « top 10 des jeux mobiles »** (`tests/e2e/grille.spec.ts`) : un seul toucher et deux écrans avant de jouer, premier coup en moins de 10 s avec la main fantôme, cibles d'au moins 44 px et contraste des textes (4,5:1) sur tous les écrans, bouton principal d'au moins 240 × 52 px entre 72 et 79 % de la hauteur, fête de victoire de 2,5 s au plus, défaite expliquée et relancée en un toucher | `npm run test:e2e` |
+| **Palette en simulation de daltonisme** (protanopie, deutéranopie, tritanopie) : écart ΔE d'au moins 10 entre deux couleurs de pièces, en plus des formes différentes | `npm run test:cov` |
+| **Captures de référence** des écrans principaux (titre, premier niveau, dialogue, île, intro, plateau, pause, résultat) sur téléphone et bureau, avec contrôle que chaque écran est bien peint ; artefact `captures` de la CI, copie téléphone dans [`docs/captures/`](docs/captures/) | `npm run test:e2e` |
 
 La CI GitHub Actions lance tout cela à chaque push et **bloque la publication** sur GitHub Pages si un seul garde-fou échoue.
 

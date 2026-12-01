@@ -9,11 +9,27 @@ export function installDebug(app: App): void {
     save: () => structuredClone(app.save),
     level: () => (app.session ? { id: app.session.game.level.id, status: app.session.game.status, moves: app.session.game.movesLeft, score: app.session.game.score } : null),
     busy: () => app.session?.isBusy ?? false,
+    /** La main fantôme du premier niveau est-elle affichée ? */
+    coaching: () => app.session?.coaching ?? false,
+    /** Durée de la dernière fête de fin de niveau (ms). */
+    celebration: () => app.session?.celebrationMs ?? 0,
     looping: () => app.session?.view.looping ?? false,
     /** Le plateau demande-t-il des images en ce moment ? (faux au repos, sans rien qui bat) */
     ticking: () => app.session?.view.ticking ?? false,
     botMove: async () => (app.session ? app.session.botMove() : false),
     botMoveEnds: () => app.session?.botMoveEnds() ?? false,
+    /** Joue le coup valide qui fait le moins avancer les objectifs (test de la défaite). */
+    worstMove: async () => {
+      const s = app.session;
+      if (!s) return false;
+      const progress = (m: { a: { x: number; y: number }; b: { x: number; y: number } }) => {
+        const sim = s.game.clone();
+        sim.play(m.a, m.b);
+        return sim.goals().reduce((n, g) => n + g.done, 0);
+      };
+      const worst = listMoves(s.game.board).sort((x, y) => progress(x) - progress(y))[0];
+      return worst ? s.trySwap(worst.a, worst.b) : false;
+    },
     /** Vitesse des animations du plateau (0 = instantané, 1 = normale). */
     setSpeed: (v: number) => {
       if (app.session) app.session.view.speed = v;
