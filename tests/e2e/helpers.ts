@@ -32,7 +32,7 @@ export async function newGame(page: Page, extra = '', fast = true): Promise<void
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`/?reset${fast ? '&fast' : ''}&seed=4242${extra}`);
   await page.getByTestId('title-play').click();
-  // Premier lancement : « Jouer » mène droit au niveau 1. Les parcours partent de l'île : on quitte ce niveau.
+  // Premier lancement : « Allumer » mène droit au niveau 1. Les parcours partent de l'île : on quitte ce niveau.
   await expect(page.locator('[data-screen=play]')).toBeVisible();
   await page.getByTestId('pause').click();
   await page.getByTestId('pause-quit').click();

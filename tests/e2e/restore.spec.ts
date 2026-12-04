@@ -13,7 +13,7 @@ test('pendant la révélation d’une rénovation, l’île ne répond pas : pas
   await page.getByTestId('result-next').click();
   await skipDialogues(page);
   await page.locator('.task.ready .task-btn').first().click();
-  // Le joueur touche aussitôt « Niveau suivant », puis l'endroit du bouton « Jouer ».
+  // Le joueur touche aussitôt « Niveau suivant », puis l'endroit du bouton « Allumer ».
   const next = await page.getByTestId('play-next').boundingBox();
   expect(next).not.toBeNull();
   await page.mouse.click(next!.x + next!.width / 2, next!.y + next!.height / 2);

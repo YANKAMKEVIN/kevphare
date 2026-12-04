@@ -44,7 +44,7 @@ test('de l’écran titre jusqu’au phare rallumé', async ({ page }) => {
   expect(save.seen).toContain('ending');
 
   await page.goto('/?fast');
-  await expect(page.getByTestId('title-play')).toHaveText('Continuer');
+  await expect(page.getByTestId('title-play')).toHaveText('Rallumer');
   const again = await page.evaluate(() => window.__kevphare.save());
   expect(again.tasks).toHaveLength(20);
   expect((page as unknown as { __errors: string[] }).__errors).toEqual([]);

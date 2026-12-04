@@ -27,7 +27,7 @@ async function settled(page: Page): Promise<number> {
 }
 
 async function openLevel(page: Page, fast = true): Promise<void> {
-  // Bouton « Jouer » qui pulse sans fin : jamais « stable » pour un clic (le plateau, lui, reste animé).
+  // Bouton « Allumer » qui pulse sans fin : jamais « stable » pour un clic (le plateau, lui, reste animé).
   if (!fast) await page.emulateMedia({ reducedMotion: 'reduce' });
   await newGame(page, '', fast);
   await openNextLevel(page);
@@ -161,7 +161,7 @@ test('décor caché par une fenêtre : ses animations s’arrêtent, et reprenne
   const libre = await etats();
   expect(libre.n).toBeGreaterThan(3);
   expect(libre.paused).toBe(0);
-  // « Jouer » pulse sans fin : jamais « stable » pour un clic normal.
+  // « Allumer » pulse sans fin : jamais « stable » pour un clic normal.
   await page.getByTestId('play-next').click({ force: true });
   await expect(page.getByTestId('intro-play')).toBeVisible();
   expect(await etats()).toEqual({ n: libre.n, paused: libre.n });

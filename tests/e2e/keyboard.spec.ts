@@ -20,7 +20,7 @@ test('une partie entière au clavier : titre, dialogue lu réplique par répliqu
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/?reset&fast&seed=4242');
-  // Rien n'est entouré au chargement ; le premier Tab mène à « Jouer ».
+  // Rien n'est entouré au chargement ; le premier Tab mène à « Allumer ».
   expect(await focused(page)).toBe('BODY');
   await page.keyboard.press('Tab');
   await expect(page.getByTestId('title-play')).toBeFocused();
