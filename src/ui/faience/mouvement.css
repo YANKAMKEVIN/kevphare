@@ -1,0 +1,13 @@
+/* Faïence de bord de mer · le mouvement : le faisceau du phare balaie lentement le menu.
+   Un petit calque en nœud papillon, agrandi et tourné par `transform` seul (travail du compositeur). */
+.faisceau, .faisceau-halo { position: absolute; z-index: 2; pointer-events: none; right: calc(var(--pr) + var(--fh) * var(--pk) * 60 / 260); top: calc(var(--fh) * (1 - var(--pk)) + var(--fh) * var(--pk) * 60 / 260); width: 0; height: 0; }
+.faisceau { transform: rotate(-38deg) scale(5); animation: balayage 22s linear infinite; will-change: transform; }
+.faisceau::before { content: ''; position: absolute; left: -200px; top: -36px; width: 400px; height: 72px; clip-path: polygon(0 0, 50% 46%, 100% 0, 100% 100%, 50% 54%, 0 100%); background: linear-gradient(90deg, rgba(246, 196, 49, 0) 4%, rgba(255, 222, 104, .58) 36%, rgba(255, 246, 204, .9) 50%, rgba(255, 222, 104, .58) 64%, rgba(246, 196, 49, 0) 96%); }
+@keyframes balayage { from { transform: rotate(-38deg) scale(5); } to { transform: rotate(322deg) scale(5); } }
+.faisceau-halo::before { content: ''; position: absolute; left: -46px; top: -46px; width: 92px; height: 92px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 244, 196, .95) 0 14%, rgba(246, 196, 49, .55) 30%, rgba(246, 196, 49, 0) 68%); animation: eclat 3.6s ease-in-out infinite; }
+@keyframes eclat { 50% { opacity: .6; transform: scale(.86); } }
+
+/* Mouvements réduits (réglage du système) : le faisceau reste posé sur le menu, rien ne pulse. */
+@media (prefers-reduced-motion: reduce) {
+  .scene .beams, .faisceau, .faisceau-halo::before, .btn.pulse, .task.ready .task-btn, .coach-hand, .seq { animation: none; }
+}

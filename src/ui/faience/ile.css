@@ -1,0 +1,52 @@
+/* Faïence de bord de mer · l'île : plaque de quartier, tableau encadré, mur des rénovations. */
+.home { gap: 12px; }
+.topbar { display: flex; align-items: center; gap: 10px; }
+/* Compteur d'étoiles : un carreau jaune et son chiffre, sur un carreau blanc. */
+.stars-pill { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 5px 14px 5px 5px; border-radius: 7px; background: #fff; box-shadow: inset 0 0 0 2px var(--bleu), 0 3px 0 var(--bleu-fonce); font-family: var(--display); font-weight: 400; font-size: 24px; color: var(--bleu-fonce); }
+.stars-pill b { font-weight: 400; }
+.star-ico { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 5px; font-family: var(--ui); font-size: 22px; color: var(--bleu-fonce); background: var(--reflet), var(--jaune); box-shadow: 0 2px 0 var(--jaune-fonce); }
+/* Nom du quartier : une plaque de rue. */
+.place { flex: 1; min-width: 0; padding: 6px 10px 7px; border-radius: 6px; text-align: center; line-height: 1.08; color: #fff; background: var(--reflet), var(--bleu); box-shadow: inset 0 0 0 2px var(--bleu), inset 0 0 0 4px #fff, 0 3px 0 var(--bleu-fonce); }
+.place small { display: block; font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: .16em; color: var(--bleu-pale); }
+.place b { font-family: var(--display); font-weight: 400; font-size: clamp(16px, 4.9vw, 20px); letter-spacing: .01em; }
+
+/* Le décor peint, dans un cadre de carreaux. */
+.scene-card { position: relative; margin: 3px 3px 7px; border-radius: 4px; overflow: hidden; aspect-ratio: 4 / 3; flex-shrink: 0; background: var(--bleu-fonce); box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--bleu), 0 10px 0 -1px var(--bleu-fonce), var(--ombre); }
+.chapter-tabs { position: absolute; z-index: 2; right: 6px; bottom: 6px; display: flex; gap: 0; }
+/* Numéros de quartier : cible de 44 px, carreau visible de 32 px. */
+.tab { width: 44px; height: 44px; border: 6px solid transparent; background-clip: padding-box; border-radius: 10px; font-family: var(--display); font-weight: 400; font-size: 16px; color: var(--bleu-fonce); background-color: #fff; box-shadow: inset 0 0 0 2px var(--bleu); }
+.tab.on { background-color: var(--jaune); }
+.tab:disabled { opacity: .5; }
+
+.panel { flex: 1; min-height: 0; overflow-y: auto; border-radius: 7px; padding: 0 12px 6px; color: var(--encre); background: #fff; box-shadow: inset 0 0 0 2px var(--bleu), 0 3px 0 var(--bleu-fonce), var(--ombre); }
+/* Le titre du panneau porte un store rayé de cabine de plage. */
+.panel h2 { position: sticky; z-index: 1; top: 0; margin: 0 -12px; padding: 16px 14px 6px; font-family: var(--display); font-weight: 400; font-size: 21px; letter-spacing: .02em; color: var(--bleu); background: var(--store) 0 0 / 100% 9px no-repeat, #fff; box-shadow: inset 2px 0 0 var(--bleu), inset -2px 0 0 var(--bleu), inset 0 2px 0 var(--bleu); border-radius: 7px 7px 0 0; }
+.tasks { list-style: none; margin: 0; padding: 0; }
+/* Chaque rénovation est un long carreau : un joint les sépare. */
+.task { display: flex; align-items: center; gap: 10px; padding: 9px 2px; border-top: 2px solid var(--joint); }
+.task-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.task-txt b { font-size: 15px; font-weight: 900; }
+.task-txt small { font-size: 12px; color: var(--gris); font-weight: 700; }
+.task-btn { min-width: 112px; min-height: 44px; padding: 0 12px; border-radius: 6px; font-family: var(--display); font-weight: 400; font-size: 15px; letter-spacing: .02em; color: #fff; background: var(--bleu); box-shadow: 0 3px 0 var(--bleu-fonce); }
+.task.ready .task-btn { color: var(--bleu-fonce); background: var(--jaune); box-shadow: inset 0 0 0 2px var(--bleu), 0 3px 0 var(--jaune-fonce); animation: pulse 1.8s ease-in-out infinite; }
+.task.done .task-txt { color: var(--gris); }
+.task.done .task-btn { min-width: 44px; color: #fff; background: var(--bleu); box-shadow: 0 3px 0 var(--bleu-fonce); }
+.task-btn:disabled:not(.task.done .task-btn) { color: var(--encre-eteinte); background: var(--eteint); box-shadow: 0 3px 0 #b9c8dc; }
+.home-actions { display: flex; gap: 10px; align-items: center; padding-bottom: 5px; }
+.home-actions .btn.big { flex: 1; min-width: 0; padding: 0 16px; font-size: 23px; gap: 10px; }
+/* Plaque étroite : pas de rivets, le niveau tient sur sa propre petite plaque. */
+.home-actions .btn.primary::before, .home-actions .btn.primary::after { display: none; }
+.home-actions .btn.big b { white-space: nowrap; padding: 3px 8px; border-radius: 4px; color: #fff; background: var(--bleu); }
+.cta-hint { flex: 1; margin: 0; font-size: 14px; color: var(--encre); text-align: center; }
+
+/* Petit téléphone : la plaque garde son verbe et son niveau, le carreau du feu s'efface. */
+@media (max-width: 379px) {
+  .home-actions .btn-feu { display: none; }
+  .home-actions .btn.big { padding: 0 14px; font-size: 22px; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .home { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px 14px; }
+  .home .topbar, .home .home-actions { grid-column: 1 / -1; }
+  .home .scene-card { align-self: start; max-height: calc(100% - 12px); }
+  .home .btn.big { min-height: 48px; }
+}

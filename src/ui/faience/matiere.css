@@ -1,0 +1,86 @@
+/* Faïence de bord de mer · la matière : émaux, carreaux et joints, plaques émaillées, boutons. */
+@font-face { font-family: 'Lilita One'; font-style: normal; font-weight: 400; font-display: swap; src: url('./fonts/lilita-one-latin-ext-400-normal.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Lilita One'; font-style: normal; font-weight: 400; font-display: swap; src: url('./fonts/lilita-one-latin-400-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+:root {
+  /* Les quatre émaux (voir palette.ts). */
+  --bleu: #1E5AA8;
+  --email: #FFFFFF;
+  --jaune: #F6C431;
+  --rouge: #D5372E;
+  /* Tranches, encres et joints. */
+  --bleu-fonce: #123E7A;
+  --jaune-fonce: #C99508;
+  --rouge-fonce: #9E231C;
+  --encre: #14335F;
+  --gris: #4A6285;
+  --lait: #EEF4FB;
+  --joint: #C5D3E5;
+  --eteint: #E4ECF6;
+  --encre-eteinte: #3A5378;
+  --bleu-pale: #DCE8F8;
+  /* Un carreau, et les deux murs : joints verticaux, joints horizontaux, reflet d'émail par carreau. */
+  --carreau: 52px;
+  --mur-blanc: linear-gradient(90deg, var(--joint) 2px, transparent 2px), linear-gradient(var(--joint) 2px, transparent 2px), linear-gradient(135deg, #fff 38%, var(--lait));
+  --mur-bleu: linear-gradient(90deg, rgba(255, 255, 255, .5) 2px, transparent 2px), linear-gradient(rgba(255, 255, 255, .5) 2px, transparent 2px), linear-gradient(135deg, #2c6dc0, var(--bleu) 45%, #1a4f97);
+  --mariniere: repeating-linear-gradient(180deg, #fff 0 14px, var(--bleu) 14px 23px);
+  --store: repeating-linear-gradient(90deg, var(--bleu) 0 14px, #fff 14px 28px);
+  --reflet: linear-gradient(158deg, rgba(255, 255, 255, .5) 0 16%, rgba(255, 255, 255, 0) 16.6%);
+  --ombre: 0 10px 22px rgba(18, 62, 122, .3);
+  --display: 'Lilita One', 'Arial Rounded MT Bold', 'Nunito Variable', system-ui, sans-serif;
+  --ui: 'Nunito Variable', 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: light;
+}
+
+/* Autour du jeu (ordinateur, téléphone couché) : le mur de carreaux bleus. */
+html { background: var(--bleu); }
+body { font-family: var(--ui); font-weight: 700; color: var(--encre); background: var(--mur-bleu); background-size: var(--carreau) var(--carreau); background-position: 50% 0; }
+#app { background: var(--mur-blanc); background-size: var(--carreau) var(--carreau); background-position: 50% 0; box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--bleu-fonce); }
+:focus-visible { outline: 3px solid var(--rouge); outline-offset: 2px; }
+
+/* ── Plaque de rue émaillée : titres de fenêtre, nom du quartier ── */
+.plaque-rue {
+  position: relative; display: inline-block; min-height: 46px; padding: 9px 30px 10px; border-radius: 6px;
+  font-family: var(--display); font-weight: 400; font-size: 23px; line-height: 1.15; letter-spacing: .02em; white-space: nowrap; text-align: center;
+  color: #fff; background: var(--reflet), var(--bleu);
+  box-shadow: inset 0 0 0 3px var(--bleu), inset 0 0 0 5px #fff, 0 3px 0 var(--bleu-fonce), 0 8px 14px rgba(18, 62, 122, .3);
+}
+.plaque-rue.jaune { color: var(--bleu-fonce); background: var(--reflet), var(--jaune); box-shadow: inset 0 0 0 3px var(--jaune), inset 0 0 0 5px var(--bleu), 0 3px 0 var(--jaune-fonce), 0 8px 14px rgba(18, 62, 122, .3); }
+.plaque-rue.rouge { background: var(--reflet), var(--rouge); box-shadow: inset 0 0 0 3px var(--rouge), inset 0 0 0 5px #fff, 0 3px 0 var(--rouge-fonce), 0 8px 14px rgba(18, 62, 122, .3); }
+/* Rivets : une vis à chaque bout. */
+.plaque-rue::before, .plaque-rue::after, .btn.primary::before, .btn.primary::after { content: ''; position: absolute; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 0 1.5px, currentColor 2px); opacity: .9; }
+.plaque-rue::before, .btn.primary::before { left: 11px; }
+.plaque-rue::after, .btn.primary::after { right: 11px; }
+
+/* ── Boutons : des carreaux et des plaques, jamais de pastille ── */
+.btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .5em; min-height: 48px; padding: 0 22px; border-radius: 7px; font-family: var(--display); font-weight: 400; font-size: 19px; letter-spacing: .02em; transition: transform .08s; }
+.btn:active { transform: translateY(3px); }
+/* Plaque principale : émail jaune phare, liseré bleu, deux rivets. */
+.btn.primary { color: var(--bleu-fonce); background: var(--reflet), var(--jaune); box-shadow: inset 0 0 0 3px var(--jaune), inset 0 0 0 5.5px var(--bleu), 0 4px 0 var(--jaune-fonce), 0 9px 16px rgba(18, 62, 122, .3); }
+.btn.primary:active { box-shadow: inset 0 0 0 3px var(--jaune), inset 0 0 0 5.5px var(--bleu), 0 1px 0 var(--jaune-fonce); }
+.btn.big { min-height: 58px; font-size: 25px; padding: 0 30px; }
+.btn.big b { font-family: var(--ui); font-size: 15px; font-weight: 900; }
+.btn-feu { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 5px; color: #fff; background: var(--bleu); box-shadow: 0 2px 0 var(--bleu-fonce); }
+.btn-feu .feu { width: 24px; height: 24px; display: block; }
+/* Carreau blanc à coins bleus : boutons secondaires. */
+.btn.ghost, .icon-btn, .dlg-skip {
+  color: var(--bleu-fonce);
+  background: linear-gradient(135deg, var(--bleu) 0 7px, transparent 7.5px), linear-gradient(225deg, var(--bleu) 0 7px, transparent 7.5px), linear-gradient(315deg, var(--bleu) 0 7px, transparent 7.5px), linear-gradient(45deg, var(--bleu) 0 7px, transparent 7.5px), #fff;
+  box-shadow: inset 0 0 0 2px var(--bleu), 0 3px 0 var(--bleu-fonce), 0 7px 12px rgba(18, 62, 122, .22);
+}
+.btn.ghost:active, .icon-btn:active { box-shadow: inset 0 0 0 2px var(--bleu), 0 1px 0 var(--bleu-fonce); }
+/* Plaque bouée : rouge à bande blanche. */
+.btn.danger { color: #fff; background: var(--rouge); box-shadow: inset 0 0 0 3px var(--rouge), inset 0 0 0 5px #fff, 0 3px 0 var(--rouge-fonce); }
+.btn.pulse { animation: pulse 2.4s ease-in-out infinite; }
+.icon-btn { width: 48px; height: 48px; border-radius: 7px; display: grid; place-items: center; font-size: 22px; transition: transform .08s; }
+.icon-btn:active { transform: translateY(3px); }
+
+/* ── Frise en damier, store rayé, bande marinière ── */
+.frise { height: 16px; background: conic-gradient(var(--bleu) 25%, #fff 0 50%, var(--bleu) 0 75%, #fff 0) 50% 0 / 16px 16px; box-shadow: 0 -2px 0 var(--bleu-fonce), 0 2px 0 var(--bleu-fonce); }
+.mariniere { position: relative; display: grid; place-items: center; background: var(--mariniere); box-shadow: 0 -3px 0 var(--bleu-fonce); }
+.credit { margin: 0; padding: 4px 12px; border-radius: 4px; font-size: 12px; font-weight: 800; color: var(--encre); background: #fff; box-shadow: inset 0 0 0 1.5px var(--bleu); }
+
+/* ── Carreaux décorés posés dans le mur ── */
+.carreaux { display: flex; }
+.carreau { width: var(--carreau); height: var(--carreau); padding: 2px 0 0 2px; }
+.carreau-motif { display: block; width: 100%; height: 100%; }

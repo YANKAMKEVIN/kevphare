@@ -1,0 +1,79 @@
+/* Faïence de bord de mer · le niveau : tableau de bord en carreaux, consigne en plaque, dialogues émaillés. */
+.play { padding-left: 8px; padding-right: 8px; gap: 8px; }
+.play-backdrop { position: absolute; inset: 0; z-index: 0; overflow: hidden; }
+.play > .hud, .play > .stage { position: relative; z-index: 1; }
+.play-backdrop svg { position: absolute; inset: -4%; width: 108%; height: 108%; filter: blur(3px) saturate(.9); }
+.play-backdrop::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(30, 90, 168, .3), rgba(18, 62, 122, .55) 45%, rgba(18, 62, 122, .72)); }
+
+/* Le tableau de bord : une rangée de carreaux émaillés posée sur une tablette blanche. */
+.hud { display: grid; grid-template-columns: auto auto 1fr; grid-template-areas: 'pause level goals' 'moves moves goals' 'score score score'; align-items: center; gap: 5px 10px; padding: 15px 10px 9px; border-radius: 8px; color: var(--encre); background: var(--store) 0 0 / 100% 9px no-repeat, #fff; box-shadow: inset 0 0 0 2px var(--bleu), inset 0 -7px 0 -2px var(--bleu-pale), 0 4px 0 var(--bleu-fonce), 0 12px 22px rgba(10, 30, 70, .4); }
+.hud-pause { grid-area: pause; width: 46px; height: 46px; border-radius: 6px; font-size: 13px; letter-spacing: -2px; color: #fff; background: var(--bleu); box-shadow: 0 3px 0 var(--bleu-fonce); }
+.hud-pause:active { box-shadow: 0 1px 0 var(--bleu-fonce); }
+/* Numéro du niveau : une plaque de numéro de maison. */
+.hud-level { grid-area: level; justify-self: start; min-width: 54px; padding: 5px 10px 4px; border-radius: 5px; line-height: 1; text-align: center; color: #fff; background: var(--reflet), var(--bleu); box-shadow: inset 0 0 0 2px var(--bleu), inset 0 0 0 3.5px #fff, 0 2px 0 var(--bleu-fonce); }
+.hud-level small { display: block; font-size: 9px; font-weight: 900; text-transform: uppercase; letter-spacing: .14em; color: var(--bleu-pale); }
+.hud-level b { font-family: var(--display); font-weight: 400; font-size: 22px; }
+.hud-moves { grid-area: moves; display: flex; align-items: baseline; justify-content: center; gap: 6px; }
+.hud-moves-n { font-family: var(--display); font-weight: 400; font-size: 42px; line-height: 1; color: var(--bleu); }
+.hud-moves-n.low { color: var(--rouge); animation: pulse 1s infinite; }
+.hud-moves small { font-size: 12px; font-weight: 900; color: var(--gris); text-transform: uppercase; letter-spacing: .1em; }
+.hud-goals { grid-area: goals; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.goal { position: relative; display: flex; align-items: center; gap: 4px; padding: 4px 10px 4px 4px; border-radius: 6px; background: linear-gradient(135deg, #fff 38%, var(--lait)); box-shadow: inset 0 0 0 2px var(--joint), 0 2px 0 var(--joint); }
+.goal img { display: block; width: 34px; height: 34px; }
+.goal-n { font-family: var(--display); font-weight: 400; font-size: 22px; min-width: 1.3em; text-align: center; color: var(--bleu-fonce); }
+.goal-ok { display: none; position: absolute; right: -5px; top: -5px; width: 20px; height: 20px; border-radius: 4px; background: var(--bleu); color: #fff; font-size: 13px; place-items: center; font-weight: 900; box-shadow: 0 0 0 2px #fff; }
+.goal.done { background: var(--jaune); box-shadow: inset 0 0 0 2px var(--jaune-fonce), 0 2px 0 var(--jaune-fonce); }
+.goal.done .goal-ok { display: grid; }
+.goal.done .goal-n { opacity: .55; }
+.goal.bump { animation: bump .45s ease; }
+@keyframes bump { 40% { transform: scale(1.18); } }
+/* Jauge de score : une frise que l'on carrelle en bleu, trois carreaux-étoiles à atteindre. */
+.hud-scorebox { grid-area: score; display: flex; align-items: center; gap: 12px; }
+.hud-bar { position: relative; flex: 1; height: 14px; border-radius: 3px; background: var(--lait); box-shadow: inset 0 0 0 2px var(--bleu); }
+.hud-bar-fill { height: 100%; width: 0; border-radius: inherit; background: repeating-linear-gradient(90deg, var(--bleu) 0 10px, #7ea5da 10px 12px); box-shadow: inset 0 0 0 2px var(--bleu); transition: width .5s ease; }
+.hud-star { position: absolute; top: 50%; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 4px; transform: translate(-50%, -50%); font-size: 14px; line-height: 1; color: #9db6d6; background: #fff; box-shadow: inset 0 0 0 2px var(--bleu); transition: background-color .3s, transform .3s; }
+.hud-star.on { color: var(--bleu-fonce); background: var(--jaune); transform: translate(-50%, -50%) scale(1.18); }
+.hud-score { min-width: 76px; text-align: right; font-family: var(--display); font-weight: 400; font-size: 19px; color: var(--bleu-fonce); font-variant-numeric: tabular-nums; }
+.stage { flex: 1; min-height: 0; display: grid; place-items: center; }
+.board { display: block; touch-action: none; filter: drop-shadow(0 16px 30px rgba(10, 30, 70, .5)); }
+
+/* Premier niveau : main fantôme, coup éclairé, reste assombri. Rien ici ne capte le doigt. */
+.coach { position: absolute; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; animation: fadeIn .4s ease both; transition: opacity .25s; }
+.coach.out { opacity: 0; }
+.coach-hole { position: absolute; border-radius: 10px; box-shadow: 0 0 0 200vmax rgba(10, 30, 70, .62), inset 0 0 0 3px var(--jaune), 0 0 0 3px #fff, 0 0 18px 6px rgba(246, 196, 49, .55); }
+.coach-hand { position: absolute; width: 64px; height: 64px; margin: -6px 0 0 -22px; filter: drop-shadow(0 6px 8px rgba(10, 30, 70, .5)); animation: coachDrag 1.9s ease-in-out infinite; }
+@keyframes coachDrag {
+  0% { opacity: 0; transform: translate(0, 0) scale(1.2); }
+  18%, 30% { opacity: 1; transform: translate(0, 0) scale(1); }
+  62%, 82% { opacity: 1; transform: translate(var(--dx), var(--dy)) scale(1); }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1); }
+}
+.fast .coach-hand, .reduced .coach-hand { animation: none; }
+/* La consigne : une plaque de rue bleue vissée au-dessus du plateau. */
+.coach-tip { position: absolute; left: 14px; right: 14px; margin: 0; padding: 13px 30px 14px; border-radius: 6px; font-size: 17px; font-weight: 800; line-height: 1.3; text-align: center; color: #fff; background: var(--reflet), var(--bleu); box-shadow: inset 0 0 0 3px var(--bleu), inset 0 0 0 5px #fff, 0 3px 0 var(--bleu-fonce), 0 10px 22px rgba(10, 30, 70, .45); }
+.coach-tip.below { bottom: max(14px, env(safe-area-inset-bottom)); }
+
+/* ── Dialogues : un panneau d'émail blanc, le portrait dans un carreau ── */
+.dialogue { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 16px 14px max(18px, env(safe-area-inset-bottom)); background: linear-gradient(180deg, rgba(18, 62, 122, 0) 30%, rgba(18, 62, 122, .78)); animation: fadeIn .25s ease both; }
+.dialogue.out { animation: fadeOut .2s ease both; }
+.dlg-skip { min-width: 76px; min-height: 44px; position: absolute; top: max(14px, env(safe-area-inset-top)); right: 14px; padding: 8px 16px; border-radius: 7px; font-family: var(--display); font-weight: 400; font-size: 16px; }
+.dlg-box { position: relative; padding: 14px 18px 24px; border-radius: 8px; color: var(--encre); background: #fff; box-shadow: inset 0 0 0 2px var(--bleu), inset 0 -9px 0 -2px var(--bleu-pale), 0 4px 0 var(--bleu-fonce), 0 14px 26px rgba(10, 30, 70, .45); cursor: pointer; min-height: 150px; }
+.dlg-box.pop { animation: dlgPop .3s cubic-bezier(.2, 1.3, .5, 1) both; }
+@keyframes dlgPop { from { transform: translateY(14px) scale(.97); opacity: .4; } }
+.dlg-head { position: absolute; top: -30px; left: 14px; }
+.dlg-id { margin: 0 0 8px 92px; min-height: 44px; }
+.dlg-portrait { position: relative; width: 72px; height: 72px; border-radius: 8px; overflow: hidden; background: var(--bleu-pale); box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--bleu), 0 9px 0 -3px var(--bleu-fonce); }
+.dlg-portrait svg { display: block; }
+.dlg-name { font-family: var(--display); font-weight: 400; font-size: 23px; letter-spacing: .02em; color: var(--bleu); line-height: 1; }
+.dlg-role { font-size: 12px; color: var(--gris); margin: 3px 0 4px; }
+.dlg-text { margin: 0; font-size: 17px; line-height: 1.45; font-weight: 700; }
+.dlg-next { position: absolute; right: 16px; bottom: 9px; color: var(--bleu); font-size: 20px; animation: nudge 1s ease-in-out infinite; }
+@keyframes nudge { 50% { transform: translateY(3px); } }
+
+@media (min-height: 820px) { .hud-moves-n { font-size: 48px; } }
+@media (orientation: landscape) and (max-height: 500px) {
+  .play { flex-direction: row; align-items: stretch; }
+  .play > .hud { width: 190px; flex-shrink: 0; align-self: center; grid-template-columns: auto 1fr; grid-template-areas: 'pause level' 'moves moves' 'goals goals' 'score score'; }
+  .play .hud-goals { justify-content: center; }
+  .coach-tip { left: auto; right: 12px; width: min(46%, 300px); font-size: 15px; }
+}
