@@ -4,6 +4,7 @@ import { CHAPTERS, type Task, tasksOf } from '../data/story';
 import { currentChapter, isChapterReached, nextLevel, starsAvailable, type TaskState, taskState } from '../meta/progress';
 import type { SaveData } from '../save/schema';
 import { h } from './dom';
+import { feu, VERBE } from './faience';
 
 export interface HomeActions {
   play: (level: number) => void;
@@ -70,7 +71,7 @@ export function homeScreen(save: SaveData, viewChapter: number | null, actions: 
 
   let cta: HTMLElement;
   if (finished) cta = h('button', { type: 'button', class: 'btn primary big', 'data-testid': 'see-ending', onclick: actions.ending }, 'Revoir la fin');
-  else if (next) cta = h('button', { type: 'button', class: 'btn primary big pulse', 'data-testid': 'play-next', onclick: () => actions.play(next) }, h('span', {}, 'Jouer'), h('b', {}, `Niveau ${next}`));
+  else if (next) cta = h('button', { type: 'button', class: 'btn primary big pulse', 'data-testid': 'play-next', onclick: () => actions.play(next) }, feu(), h('span', {}, VERBE.premier), h('b', {}, `Niveau ${next}`));
   else cta = h('p', { class: 'cta-hint', 'data-testid': 'cta-hint' }, 'Restaure le quartier pour ouvrir la suite de l’aventure.');
 
   return h(

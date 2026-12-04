@@ -12,7 +12,7 @@ test('captures de référence des écrans principaux', async ({ page }, info) =>
   test.setTimeout(90_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  // Décorations animées coupées (bouton « Jouer » qui pulse) pour des images stables.
+  // Décorations animées coupées (bouton « Allumer » qui pulse) pour des images stables.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   let n = 0;
   const shot = async (name: string) => {

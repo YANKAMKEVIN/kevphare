@@ -3,6 +3,7 @@ import { LEVEL_COUNT } from '../data/levels';
 import type { SaveData, Settings } from '../save/schema';
 import { isLevelUnlocked } from '../meta/progress';
 import { h } from './dom';
+import { feu, plaque, VERBE } from './faience';
 import { holdFocus } from './focus';
 import { goalIcon, goalLabel } from './icons';
 
@@ -22,10 +23,10 @@ export function modal(
 ): { el: HTMLElement; close: () => void } {
   const card = h('div', { class: `modal-card ${cls}` }, ...content);
   const el = h('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true' }, card);
-  const ribbon = card.querySelector<HTMLElement>('.ribbon');
-  if (ribbon) {
-    ribbon.id = `modal-title-${++modalCount}`;
-    el.setAttribute('aria-labelledby', ribbon.id);
+  const title = card.querySelector<HTMLElement>('.plaque-rue');
+  if (title) {
+    title.id = `modal-title-${++modalCount}`;
+    el.setAttribute('aria-labelledby', title.id);
   }
   root.append(el);
   requestAnimationFrame(() => el.classList.add('in'));
@@ -60,13 +61,13 @@ export function levelIntro(root: HTMLElement, level: PlayableLevel, best: number
       root,
       'intro',
       [
-        h('div', { class: 'ribbon' }, `Niveau ${level.id}`),
+        plaque(`Niveau ${level.id}`),
         h('div', { class: 'stars-row small', role: 'img', 'aria-label': `${best} étoile${best > 1 ? 's' : ''} sur 3` }, ...[1, 2, 3].map((i) => h('span', { class: i <= best ? 'on' : '', 'aria-hidden': 'true' }, '★'))),
         h('h3', {}, 'Objectifs'),
         h('ul', { class: 'intro-goals' }, ...goals),
         h('p', { class: 'intro-moves' }, h('b', {}, String(level.moves)), ' coups'),
         level.tip ? h('p', { class: 'tip' }, level.tip) : '',
-        h('div', { class: 'col' }, btn('Jouer', 'primary big', 'intro-play', () => finish(true)), btn('Retour', 'ghost', 'intro-back', () => finish(false))),
+        h('div', { class: 'col' }, h('button', { class: 'btn primary big', type: 'button', 'data-testid': 'intro-play', onclick: () => finish(true) }, feu(), VERBE.premier), btn('Retour', 'ghost', 'intro-back', () => finish(false))),
       ],
       { onEscape: () => finish(false) },
     );
@@ -83,7 +84,7 @@ export function pauseModal(root: HTMLElement, settings: Settings, onToggle: (k: 
       root,
       'pause',
       [
-        h('div', { class: 'ribbon' }, 'Pause'),
+        plaque('Pause'),
         settingsList(settings, onToggle),
         h(
           'div',
@@ -119,7 +120,7 @@ export function settingsModal(root: HTMLElement, settings: Settings, onToggle: (
     m.close();
     onReset();
   });
-  const m = modal(root, 'settings-card', [h('div', { class: 'ribbon' }, 'Réglages'), settingsList(settings, onToggle), reset, btn('Fermer', 'primary', 'settings-close', () => m.close())], { onEscape: () => m.close() });
+  const m = modal(root, 'settings-card', [plaque('Réglages'), settingsList(settings, onToggle), reset, btn('Fermer', 'primary', 'settings-close', () => m.close())], { onEscape: () => m.close() });
 }
 
 export function levelGrid(root: HTMLElement, save: SaveData, onPick: (id: number) => void): void {
@@ -147,7 +148,7 @@ export function levelGrid(root: HTMLElement, save: SaveData, onPick: (id: number
   }
   // Le focus part du dernier niveau ouvert : c'est presque toujours celui que l'on veut rejouer.
   const open = grid.querySelectorAll<HTMLElement>('.lvl:not([disabled])');
-  const m = modal(root, 'levels-card', [h('div', { class: 'ribbon' }, 'Niveaux'), h('p', { class: 'tip' }, 'Rejoue un niveau pour décrocher plus d’étoiles.'), grid, btn('Fermer', 'primary', 'levels-close', () => m.close())], {
+  const m = modal(root, 'levels-card', [plaque('Niveaux'), h('p', { class: 'tip' }, 'Rejoue un niveau pour décrocher plus d’étoiles.'), grid, btn('Fermer', 'primary', 'levels-close', () => m.close())], {
     onEscape: () => m.close(),
     initial: open[open.length - 1] ?? null,
   });

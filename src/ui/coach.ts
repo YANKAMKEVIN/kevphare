@@ -8,7 +8,7 @@ export interface CoachBoard {
 }
 
 const HAND =
-  '<svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><path d="M22 6c-3 0-5 2-5 5v24l-4-4c-2-2-6-2-8 0s-2 6 0 8l14 16c3 4 7 6 12 6h8c9 0 15-6 15-15V31c0-3-2-5-5-5s-5 2-5 5v-3c0-3-2-5-5-5s-5 2-5 5v-2c0-3-2-5-5-5-1 0-2 0-2 1V11c0-3-2-5-5-5z" fill="#fff8e8" stroke="#3a2006" stroke-width="3" stroke-linejoin="round"/></svg>';
+  '<svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><path d="M22 6c-3 0-5 2-5 5v24l-4-4c-2-2-6-2-8 0s-2 6 0 8l14 16c3 4 7 6 12 6h8c9 0 15-6 15-15V31c0-3-2-5-5-5s-5 2-5 5v-3c0-3-2-5-5-5s-5 2-5 5v-2c0-3-2-5-5-5-1 0-2 0-2 1V11c0-3-2-5-5-5z" fill="#fff" stroke="#123E7A" stroke-width="3" stroke-linejoin="round"/></svg>';
 
 /**
  * Premier niveau appris en jouant : une main fantôme refait le geste, les deux cases du coup
@@ -51,10 +51,18 @@ export class Coach {
     hs.top = `${a.y - o.top}px`;
     hs.setProperty('--dx', `${b.x - a.x}px`);
     hs.setProperty('--dy', `${b.y - a.y}px`);
-    // La consigne se place au-dessus du plateau quand il y a la place, sinon en dessous.
+    // La consigne se place entre le tableau de bord et le plateau quand elle y tient ; sinon
+    // par-dessus le tableau de bord (assombri), jamais à cheval dessus ; sinon sous le plateau.
     const first = this.board.clientCenter(0, 0).y - c / 2 - o.top;
-    this.tip.style.top = first > 96 ? `${first - 84}px` : '';
-    this.tip.classList.toggle('below', first <= 96);
+    const r = this.host.querySelector('.hud')?.getBoundingClientRect();
+    // Le tableau de bord ne compte que s'il est au-dessus du plateau (en paysage, il est à côté).
+    const hud = r && r.bottom - o.top <= first ? { top: r.top - o.top, bottom: r.bottom - o.top } : null;
+    const tipH = this.tip.offsetHeight || 72;
+    let tipTop: number | null = null;
+    if (first - (hud?.bottom ?? 0) >= tipH + 16) tipTop = first - tipH - 10;
+    else if (hud && hud.bottom - hud.top >= tipH) tipTop = (hud.top + hud.bottom - tipH) / 2;
+    this.tip.style.top = tipTop === null ? '' : `${Math.round(tipTop)}px`;
+    this.tip.classList.toggle('below', tipTop === null);
   }
 
   remove(): void {

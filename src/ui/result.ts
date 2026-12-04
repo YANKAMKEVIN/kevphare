@@ -3,6 +3,7 @@ import { portraitSvg } from '../art/portraits';
 import type { GoalProgress } from '../core/game';
 import type { NextReward } from '../meta/praise';
 import { h } from './dom';
+import { plaque } from './faience';
 import { goalIcon } from './icons';
 import { modal } from './modals';
 
@@ -66,7 +67,7 @@ function winBody(r: ResultView, onStar: (i: number) => void): HTMLElement[] {
   const tidou = h('span', { class: 'feat-who', html: portraitSvg('tidou', 44) });
   tidou.append(paintedImg(portraitUrl('tidou'), 'portrait-img'));
   const body = [
-    h('div', { class: 'ribbon gold', 'data-testid': 'result-title' }, r.title),
+    plaque(r.title, 'jaune', { 'data-testid': 'result-title' }),
     stars,
     step(4, h('p', { class: 'score-line' }, 'Score ', score)),
     step(5, h('p', { class: 'feat', 'data-testid': 'result-feat' }, tidou, h('span', {}, r.line))),
@@ -90,7 +91,7 @@ function winBody(r: ResultView, onStar: (i: number) => void): HTMLElement[] {
 function loseBody(r: ResultView): HTMLElement[] {
   const missing = r.goals.filter((g) => !g.complete);
   return [
-    h('div', { class: 'ribbon dusk', 'data-testid': 'result-title' }, r.title),
+    plaque(r.title, 'rouge', { 'data-testid': 'result-title' }),
     h('p', { class: 'lose-text' }, r.line),
     h('ul', { class: 'intro-goals' }, ...missing.map((g) => h('li', { class: 'intro-goal' }, h('img', { src: goalIcon(g.goal), alt: '', width: 40, height: 40 }), h('span', {}, `encore ${g.target - g.done}`)))),
   ];

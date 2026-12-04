@@ -1,6 +1,6 @@
-import '@fontsource-variable/fraunces/opsz.css';
 import '@fontsource-variable/nunito';
 import './ui/styles.css';
+import './ui/faience';
 import { App } from './app/app';
 import { installDebug } from './app/debug';
 import { initNatif } from './native/natif';

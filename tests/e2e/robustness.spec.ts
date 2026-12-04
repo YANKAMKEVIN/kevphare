@@ -4,7 +4,7 @@ import { newGame, openNextLevel, pageErrors } from './helpers';
 test('pas de pause pendant le feu d’artifice : la victoire est bien enregistrée', async ({ page }) => {
   test.setTimeout(90_000);
   // Pas de ?fast (il couperait le bouquet final), mais sans les pulsations décoratives infinies
-  // (bouton « Jouer » qui grossit en boucle) : comme un joueur qui a demandé moins de mouvement.
+  // (bouton « Allumer » qui grossit en boucle) : comme un joueur qui a demandé moins de mouvement.
   // Sinon Playwright attend en vain que le bouton soit « stable » avant de cliquer.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await newGame(page, '', false);

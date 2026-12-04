@@ -22,7 +22,7 @@ interface Target {
   bold: boolean;
 }
 
-/** Boutons et bandeaux visibles, avec leur taille, leur couleur de texte et les couleurs de leur fond. */
+/** Boutons et plaques de titre visibles, avec leur taille, leur couleur de texte et les couleurs de leur fond. */
 function targets(page: Page): Promise<Target[]> {
   return page.evaluate(() => {
     const colors = (v: string) => v.match(/rgba?\([^)]+\)/g) ?? [];
@@ -42,7 +42,7 @@ function targets(page: Page): Promise<Target[]> {
       return null;
     };
     const top = document.querySelector('.modal:not(.out), .dialogue:not(.out)') ?? document.querySelector('#screen');
-    return [...(top?.querySelectorAll<HTMLElement>('button, .ribbon') ?? [])]
+    return [...(top?.querySelectorAll<HTMLElement>('button, .plaque-rue') ?? [])]
       .filter((e) => e.offsetParent !== null)
       .map((e) => {
         const r = e.getBoundingClientRect();
@@ -67,7 +67,7 @@ async function checkScreen(page: Page, name: string): Promise<void> {
   const list = await targets(page);
   expect(list.length, `${name} : au moins un bouton`).toBeGreaterThan(0);
   for (const t of list) {
-    if (!t.label.includes('ribbon')) {
+    if (!t.label.includes('plaque-rue')) {
       expect(t.w, `${name} · ${t.label} : largeur`).toBeGreaterThanOrEqual(MIN_TARGET);
       expect(t.h, `${name} · ${t.label} : hauteur`).toBeGreaterThanOrEqual(MIN_TARGET);
     }

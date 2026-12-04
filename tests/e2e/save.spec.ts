@@ -11,7 +11,7 @@ test('la progression survit à un rechargement et à une sauvegarde corrompue', 
   await skipDialogues(page);
 
   await page.goto('/?fast');
-  await expect(page.getByTestId('title-play')).toHaveText('Continuer');
+  await expect(page.getByTestId('title-play')).toHaveText('Rallumer');
   let save = await page.evaluate(() => window.__kevphare.save());
   expect(save.tasks).toEqual(['ponton']);
 
@@ -27,5 +27,5 @@ test('la progression survit à un rechargement et à une sauvegarde corrompue', 
     localStorage.setItem('kevphare.save.bak', 'y');
   });
   await page.goto('/?fast');
-  await expect(page.getByTestId('title-play')).toHaveText('Jouer');
+  await expect(page.getByTestId('title-play')).toHaveText('Allumer');
 });

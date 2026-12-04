@@ -88,8 +88,8 @@ try {
   await until(page, 'le jeu démarre', () => !!window.__kevphare && !!document.querySelector('[data-testid=title-play]'), 60000);
   check(true, `appli ouverte et écran titre affiché en ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   // Charge les polices depuis les fichiers de l'appli (elles ne sont lues qu'à leur premier usage).
-  const POLICES = ['Fraunces Variable', 'Nunito Variable'];
-  await page.evaluate(() => Promise.all(['800 20px "Fraunces Variable"', '800 20px "Nunito Variable"'].map((f) => document.fonts.load(f))).then(() => document.fonts.ready)).catch(() => {});
+  const POLICES = ['Lilita One', 'Nunito Variable'];
+  await page.evaluate(() => Promise.all(['400 20px "Lilita One"', '800 20px "Nunito Variable"'].map((f) => document.fonts.load(f))).then(() => document.fonts.ready)).catch(() => {});
   check(await page.evaluate((noms) => noms.every((n) => [...document.fonts].some((f) => f.family.replace(/"/g, '') === n && f.status === 'loaded')), POLICES), 'polices embarquées chargées (hors ligne)');
   check(await page.evaluate(() => window.Capacitor?.isNativePlatform() && document.documentElement.classList.contains('natif')), 'pont natif Capacitor actif');
   check((await sh('logcat -d -s Capacitor/Console:*')).includes(`KEVPHARE natif prêt v${VERSION}`), `plugin App branché (journal : « natif prêt v${VERSION} »)`);
