@@ -53,23 +53,3 @@ export function portraitSvg(id: CharacterId, size = 96): string {
   <circle cx="50" cy="50" r="47" fill="none" stroke="#fff6e0" stroke-width="3"/>
 </svg>`;
 }
-
-/** Phare stylisé du logo, avec faisceau animé par CSS. */
-export function lighthouseSvg(lit: boolean): string {
-  return `<svg class="logo-phare${lit ? ' lit' : ''}" viewBox="0 0 200 220" aria-hidden="true">
-  <defs>
-    <linearGradient id="lhBeam" x1="0" x2="1"><stop offset="0" stop-color="#fff2c2" stop-opacity=".95"/><stop offset="1" stop-color="#fff2c2" stop-opacity="0"/></linearGradient>
-    <radialGradient id="lhGlow"><stop offset="0" stop-color="#fff4c8"/><stop offset=".4" stop-color="#ffc35c" stop-opacity=".7"/><stop offset="1" stop-color="#ffc35c" stop-opacity="0"/></radialGradient>
-  </defs>
-  <g class="beam"><path d="M100 52 L330 22 L330 82 Z" fill="url(#lhBeam)"/><path d="M100 52 L330 22 L330 82 Z" fill="url(#lhBeam)" transform="rotate(180 100 52)"/></g>
-  <circle class="glow" cx="100" cy="52" r="46" fill="url(#lhGlow)"/>
-  <path d="M60 210 Q100 186 140 210 Z" fill="#0d2233"/>
-  <path d="M78 196 L86 80 H114 L122 196 Z" fill="#f4ede1"/>
-  <path d="M80 170 L82 148 H118 L120 170 Z M83 128 L84.5 106 H115.5 L117 128 Z" fill="#e0564a"/>
-  <rect x="80" y="74" width="40" height="8" rx="2" fill="#173a54"/>
-  <rect x="88" y="44" width="24" height="30" rx="3" fill="${lit ? '#ffe39a' : '#3a5a72'}" stroke="#173a54" stroke-width="4"/>
-  <path d="M84 44 L100 26 L116 44 Z" fill="#e0564a" stroke="#173a54" stroke-width="3" stroke-linejoin="round"/>
-  <circle cx="100" cy="24" r="3.5" fill="#173a54"/>
-  <rect x="94" y="176" width="12" height="20" rx="6" fill="#173a54"/>
-</svg>`;
-}

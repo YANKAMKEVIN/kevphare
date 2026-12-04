@@ -85,7 +85,7 @@ export class App {
 
   private show(el: HTMLElement): void {
     // Le focus clavier était dans l'ancien écran (ou nulle part) : il passe au nouvel écran au lieu de se perdre.
-    // Pas au tout premier écran : le bouton « Jouer » s'afficherait entouré avant le moindre geste.
+    // Pas au tout premier écran : le bouton « Allumer » s'afficherait entouré avant le moindre geste.
     const active = document.activeElement;
     const lost = active && active !== document.body ? this.screen.contains(active) : this.shown;
     clear(this.screen);
