@@ -41,7 +41,7 @@
 @media (orientation: landscape) and (max-height: 500px) {
   .title, .ending { --fh: 100dvh; --pk: .7; --pr: calc(50% - 100dvh * .7 * 60 / 260); background-position: 50% 0; }
   .fresque, .tableau { inset: 0 auto 0 0; width: 38%; height: auto; }
-  .fresque .frise, .tableau .frise { display: none; }
+  .fresque .frise, .tableau .frise, .fresque .nuages { display: none; }
   .fresque, .tableau { box-shadow: 4px 0 0 #fff, 7px 0 0 var(--bleu-fonce); }
   .enseigne { left: 38%; top: 14px; gap: 8px; }
   .logo, .logo.small { font-size: 38px; padding: 9px 28px 11px; }

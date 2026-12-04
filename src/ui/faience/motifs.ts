@@ -33,7 +33,7 @@ export function fresqueSvg(): string {
   const ecailles = (y: number, dx: number) =>
     Array.from({ length: 12 }, (_, i) => `<path d="M${i * 40 + dx - 40} ${y} a20 20 0 0 1 40 0" />`).join('');
   return `<svg class="fresque-decor" viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
-  <g fill="${W}" stroke="${F}" stroke-width="2.5" stroke-linejoin="round">
+  <g class="nuages" fill="${W}" stroke="${F}" stroke-width="2.5" stroke-linejoin="round">
     <path d="M38 78 q-18 0 -18 -14 q0 -13 15 -13 q4 -16 22 -14 q14 -12 28 2 q18 -2 20 14 q14 2 12 14 q-2 11 -16 11 Z"/>
     <path d="M86 168 q-13 0 -13 -10 q0 -9 11 -9 q3 -11 16 -10 q11 -8 21 2 q12 0 13 10 q9 2 8 9 q-1 8 -11 8 Z"/>
   </g>

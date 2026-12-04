@@ -51,10 +51,18 @@ export class Coach {
     hs.top = `${a.y - o.top}px`;
     hs.setProperty('--dx', `${b.x - a.x}px`);
     hs.setProperty('--dy', `${b.y - a.y}px`);
-    // La consigne se place au-dessus du plateau quand il y a la place, sinon en dessous.
+    // La consigne se place entre le tableau de bord et le plateau quand elle y tient ; sinon
+    // par-dessus le tableau de bord (assombri), jamais à cheval dessus ; sinon sous le plateau.
     const first = this.board.clientCenter(0, 0).y - c / 2 - o.top;
-    this.tip.style.top = first > 96 ? `${first - 84}px` : '';
-    this.tip.classList.toggle('below', first <= 96);
+    const r = this.host.querySelector('.hud')?.getBoundingClientRect();
+    // Le tableau de bord ne compte que s'il est au-dessus du plateau (en paysage, il est à côté).
+    const hud = r && r.bottom - o.top <= first ? { top: r.top - o.top, bottom: r.bottom - o.top } : null;
+    const tipH = this.tip.offsetHeight || 72;
+    let tipTop: number | null = null;
+    if (first - (hud?.bottom ?? 0) >= tipH + 16) tipTop = first - tipH - 10;
+    else if (hud && hud.bottom - hud.top >= tipH) tipTop = (hud.top + hud.bottom - tipH) / 2;
+    this.tip.style.top = tipTop === null ? '' : `${Math.round(tipTop)}px`;
+    this.tip.classList.toggle('below', tipTop === null);
   }
 
   remove(): void {

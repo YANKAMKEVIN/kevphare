@@ -15,9 +15,10 @@ Maëlle revient sur l'île de son enfance : depuis que le vieux phare s'est éte
 - **Combinaisons** : Fusée + Fusée (croix), Fusée + Bombe (3 lignes et 3 colonnes), Bombe + Bombe (5×5), Phare + objet (toute une couleur transformée), Phare + Phare (tout le plateau).
 - **Obstacles** : sable (1 ou 2 couches), caisses (1 ou 2 coups), filets.
 - **Feu d'artifice final** : chaque coup restant devient une fusée qui rapporte des points. Il tient en moins de deux secondes, et un toucher l'abrège.
-- **On joue tout de suite** : au premier lancement, « Jouer » ouvre directement le niveau 1. Une main fantôme refait le geste sur un coup éclairé, le reste s'assombrit. L'histoire et l'île arrivent après ce premier niveau.
+- **On joue tout de suite** : au premier lancement, « Allumer » ouvre directement le niveau 1. Une main fantôme refait le geste sur un coup éclairé, le reste s'assombrit. L'histoire et l'île arrivent après ce premier niveau.
 - **Victoire qui parle** : huit titres selon les étoiles, une phrase qui nomme la performance (« Objectifs atteints avec 9 coups d'avance »), le score qui défile, puis la prochaine rénovation et ce qu'il manque pour l'obtenir.
-- **Illustrations peintes** façon papier découpé (décors abîmés puis restaurés, portraits, écran titre), générées pour le jeu dans `art/` puis optimisées (~2 Mo au total, chargées à la demande), avec un repli entièrement dessiné par le code si une image manque.
+- **Identité « Faïence de bord de mer »** : l'interface est un mur de carreaux bleus et blancs (joints, reflets d'émail), les titres sont des plaques de rue émaillées en Lilita One, les boutons des plaques et des carreaux, et le faisceau du phare balaie lentement le menu. On n'y « joue » pas : on **allume**. Tout l'habillage vit dans `src/ui/faience/`.
+- **Illustrations peintes** façon papier découpé (décors abîmés puis restaurés, portraits), générées pour le jeu dans `art/` puis optimisées (~2 Mo au total, chargées à la demande), avec un repli entièrement dessiné par le code si une image manque.
 - Musique et sons **synthétisés en direct** (aucun fichier audio), mouvements réduits, jeu au doigt (glisser ou toucher-toucher) et à la souris.
 - **Jouable entièrement au clavier** : flèches pour déplacer le curseur sur le plateau, Entrée ou Espace pour prendre une pièce puis une flèche pour l'échanger, Échap ou P pour la pause ; dialogues lus à l'Entrée, fenêtres qui gardent le focus et se ferment à Échap.
 - **Téléphone couché** : titre, île, plateau et fenêtres réorganisés pour 360 px de haut (les fenêtres trop hautes défilent).
@@ -99,7 +100,7 @@ src/
   render/  canvas : pièces, plateau, effets, animations, entrées
   art/     palette, décors SVG, portraits
   audio/   synthèse Web Audio
-  ui/      écrans et fenêtres
+  ui/      écrans et fenêtres ; ui/faience/ : l'habillage (palette, dessins, pièces, feuilles de style, police)
   app/     orchestration
 ```
 
